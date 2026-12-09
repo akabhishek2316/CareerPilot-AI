@@ -1,0 +1,36 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Firebase Credentials
+serviceAccountKey.json
+firebase-adminsdk*.json
+
+# Build Files
+dist/
+build/
+coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Cache
+.cache/
+.tmp/
+temp/
+
+# Docker
+*.pid
+
+# OS Files
+.DS_Store
+Thumbs.db

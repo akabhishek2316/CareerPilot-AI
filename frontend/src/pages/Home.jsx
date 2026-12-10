@@ -5,7 +5,7 @@ import { GiArtificialHive } from "react-icons/gi"
 import { FaArrowRight } from "react-icons/fa"
 import LoginModel from '../components/LoginModel'
 
-const Home = ({ onGoogleLogin }) => {
+const Home = ({ onGoogleLogin , setUser}) => {
     const [showLogin, setShowLogin] = useState(false)
 
     return (
@@ -54,6 +54,7 @@ const Home = ({ onGoogleLogin }) => {
                 <LoginModel
                     onclose={() => setShowLogin(false)}
                     onGoogleLogin={onGoogleLogin}
+                    setUser={setUser}
                 />
             )}
 

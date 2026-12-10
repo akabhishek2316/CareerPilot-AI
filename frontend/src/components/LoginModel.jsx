@@ -7,7 +7,7 @@ import { signInWithPopup } from 'firebase/auth'
 import { auth, provider } from '../utils/firebase'
 import api from '../utils/axios'
 
-const LoginModel = ({ onclose, onGoogleLogin }) => {
+const LoginModel = ({ onclose, onGoogleLogin ,setUser}) => {
 
 
     const handleGoogleAuth = async () =>{
@@ -16,6 +16,7 @@ const LoginModel = ({ onclose, onGoogleLogin }) => {
             const token = await result.user.getIdToken()
 
             const response = await api.post("/api/auth/login", {token})
+            setUser(response?.data.user)
             onclose()
             console.log(response.data)
         } catch (error) {

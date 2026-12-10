@@ -1,9 +1,9 @@
 import React from 'react'
 
-const Dashboard = () => {
+const Dashboard = ({user, setUser}) => {
   return (
     <div>
-      
+      {user.name}
     </div>
   )
 }

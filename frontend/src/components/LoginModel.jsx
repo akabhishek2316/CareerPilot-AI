@@ -1,5 +1,4 @@
-
-import React from 'react'
+import React, { useState } from 'react'
 import { FiX } from "react-icons/fi"
 import { FcGoogle } from "react-icons/fc"
 import { motion, AnimatePresence } from "motion/react"
@@ -7,20 +6,37 @@ import { signInWithPopup } from 'firebase/auth'
 import { auth, provider } from '../utils/firebase'
 import api from '../utils/axios'
 
-const LoginModel = ({ onclose, onGoogleLogin ,setUser}) => {
+const LoginModel = ({ onclose, setUser }) => {
 
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
 
-    const handleGoogleAuth = async () =>{
+    const handleGoogleAuth = async () => {
+        if (loading) return
+
         try {
+            setLoading(true)
+            setError("")
+
             const result = await signInWithPopup(auth, provider)
             const token = await result.user.getIdToken()
 
-            const response = await api.post("/api/auth/login", {token})
-            setUser(response?.data.user)
+            const response = await api.post("/api/auth/login", { token })
+
+            setUser(response?.data?.user)
             onclose()
-            console.log(response.data)
-        } catch (error) {
-            console.log(error)
+        } catch (err) {
+            console.error("Google login error:", err)
+
+            if (err?.code === "auth/popup-closed-by-user") {
+                setError("Login popup band ho gaya. Dobara try karo.")
+            } else if (err?.code?.startsWith("auth/")) {
+                setError(`Firebase error: ${err.code}`)
+            } else {
+                setError(err?.response?.data?.message || "Server se login nahi ho paya.")
+            }
+        } finally {
+            setLoading(false)
         }
     }
 
@@ -67,15 +83,21 @@ const LoginModel = ({ onclose, onGoogleLogin ,setUser}) => {
                         </div>
 
                         <motion.button
-                        onClick={handleGoogleAuth}
+                            onClick={handleGoogleAuth}
+                            disabled={loading}
                             whileHover={{ scale: 1.02, backgroundColor: "rgba(255,255,255,0.12)" }}
                             whileTap={{ scale: 0.98 }}
-                            // onClick={onGoogleLogin}
-                            className='w-full mt-7 h-12 flex items-center justify-center gap-3 rounded-xl bg-white/[0.07] border border-white/[0.06] text-white text-sm font-semibold transition-colors'
+                            className='w-full mt-7 h-12 flex items-center justify-center gap-3 rounded-xl bg-white/[0.07] border border-white/[0.06] text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                         >
                             <FcGoogle size={19} />
-                            Continue with Google
+                            {loading ? "Signing in..." : "Continue with Google"}
                         </motion.button>
+
+                        {error && (
+                            <p className='mt-3 text-center text-[11px] text-red-400'>
+                                {error}
+                            </p>
+                        )}
 
                     </div>
 

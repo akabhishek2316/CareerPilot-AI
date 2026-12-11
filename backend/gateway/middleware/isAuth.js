@@ -1,4 +1,3 @@
-
 import redis from "../../shared/redis/redis.js";
 
 export const isAuth = async (req, res, next) => {

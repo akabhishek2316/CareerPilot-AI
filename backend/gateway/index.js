@@ -6,27 +6,36 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import { isAuth } from "./middleware/isAuth.js";
 import { getCurrentUser } from "./controllers/user.controller.js";
+import { proxyWithHeaders } from "./utils/proxyWithHeaders.js";
 dotenv.config()
 
 const app = express()
 
-app.use(express.json())
-
 app.use(cors({
-    origin: "http://localhost:5173",
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true,
-}) )
+}))
 
 app.use(morgan("dev"))
 app.use(cookieParser())
 
 const PORT = process.env.PORT || 6000
 
-app.get("/", (req,res)=>{
+app.get("/", (req, res) => {
     res.send("hello from gateway")
 })
 
+// Auth service (login / logout) - public
+// NOTE: express.json() yahan global nahi lagaya, warna proxy ko body dobara bhejni padti hai
 app.use("/api/auth", proxy(process.env.AUTH_SERVICE_URL))
+
+// Resume service - login zaroori (isAuth) + file upload ke liye parseReqBody: false
+app.use(
+    "/api/resume",
+    isAuth,
+    proxyWithHeaders(process.env.RESUME_SERVICE_URL, { parseReqBody: false })
+)
+
 app.get("/api/me", isAuth, getCurrentUser)
 
 

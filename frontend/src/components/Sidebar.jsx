@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { GiArtificialHive } from 'react-icons/gi'
 import {
     FiMenu,
@@ -18,11 +19,13 @@ import {
 const Sidebar = ({
     user,
     coins = 150,
-    activeItem = 'dashboard',
     onNavigate = () => {},
     onCreateInterview = () => {},
     onLogout = () => {}
 }) => {
+
+    const navigate = useNavigate()
+    const { pathname } = useLocation()
 
     const [collapsed, setCollapsed] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
@@ -31,26 +34,36 @@ const Sidebar = ({
         {
             id: 'resume-builder',
             label: 'Resume Builder',
-            icon: FiFileText
+            icon: FiFileText,
+            path: '/resume'
         },
         {
             id: 'resume-scorer',
             label: 'Resume Scorer',
-            icon: FiStar
+            icon: FiStar,
+            path: '/scorer'
         },
         {
             id: 'roadmap-builder',
             label: 'Roadmap Builder',
-            icon: FiMap
+            icon: FiMap,
+            path: null,      // page ban jaye to yahan route daal do, e.g. '/roadmap'
+            soon: true
         }
     ]
 
     const userName = user?.name || user?.displayName || 'User'
     const userEmail = user?.email || ''
 
-    const handleNavigate = (id) => {
-        onNavigate(id)
+    const goTo = (path) => {
+        if (path && pathname !== path) navigate(path)
         setMobileOpen(false)
+    }
+
+    const handleNavigate = (item) => {
+        if (item.soon || !item.path) return   // abhi available nahi
+        onNavigate(item.id)
+        goTo(item.path)
     }
 
     return (
@@ -104,7 +117,11 @@ const Sidebar = ({
 
                 <div className="h-[65px] px-4 flex items-center justify-between border-b border-black/5 shrink-0">
 
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div
+                        onClick={() => goTo('/dashboard')}
+                        className="flex items-center gap-2 min-w-0 cursor-pointer"
+                        title="Go to Dashboard"
+                    >
 
                         <div className="w-9 h-9 shrink-0 rounded-xl bg-black flex items-center justify-center shadow-md">
                             <GiArtificialHive size={21} color="white" />
@@ -190,7 +207,7 @@ const Sidebar = ({
                         {menuItems.map((item, index) => {
 
                             const Icon = item.icon
-                            const isActive = activeItem === item.id
+                            const isActive = !!item.path && pathname === item.path
 
                             return (
                                 <motion.button
@@ -201,15 +218,17 @@ const Sidebar = ({
                                         duration: 0.3,
                                         delay: index * 0.08
                                     }}
-                                    whileHover={{ x: 3 }}
-                                    onClick={() => handleNavigate(item.id)}
-                                    title={collapsed ? item.label : ''}
+                                    whileHover={item.soon ? undefined : { x: 3 }}
+                                    onClick={() => handleNavigate(item)}
+                                    title={collapsed ? item.label : (item.soon ? 'Coming soon' : '')}
+                                    aria-current={isActive ? 'page' : undefined}
                                     className={`
                                         w-full flex items-center gap-3
                                         px-3 py-2.5 rounded-xl
                                         text-sm font-medium
                                         transition-all duration-200
                                         ${collapsed ? 'justify-center' : ''}
+                                        ${item.soon ? 'cursor-not-allowed opacity-60' : ''}
                                         ${isActive
                                             ? 'bg-black/[0.06] text-black'
                                             : 'text-black/50 hover:bg-black/[0.04] hover:text-black'
@@ -225,6 +244,12 @@ const Sidebar = ({
                                     {!collapsed && (
                                         <span className="whitespace-nowrap">
                                             {item.label}
+                                        </span>
+                                    )}
+
+                                    {!collapsed && item.soon && (
+                                        <span className="ml-auto rounded-md bg-black/[0.06] px-1.5 py-0.5 text-[9px] font-bold text-black/45">
+                                            SOON
                                         </span>
                                     )}
 

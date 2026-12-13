@@ -6,7 +6,7 @@ import api from '../utils/axios'
 // Sidebar item id  ->  route
 const ROUTES = {
     'resume-scorer': '/scorer',
-    // 'resume-builder': '/resume-builder',   // page ban jaye to uncomment
+    'resume-builder': '/resume',
     // 'roadmap-builder': '/roadmap',         // page ban jaye to uncomment
 }
 

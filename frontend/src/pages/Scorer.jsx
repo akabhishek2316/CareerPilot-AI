@@ -15,6 +15,10 @@ import {
 
 import api from '../utils/axios'
 
+import { useDispatch, useSelector } from 'react-redux'
+import { setResume } from '../redux/resumeSlice'
+import { useCoins } from '../../apis/user.api'
+
 const MAX_SIZE = 10 * 1024 * 1024 // 10MB
 
 /* ------------------------------------------------------------------ */
@@ -258,13 +262,16 @@ const ResultView = ({ result, fallbackName, onReupload }) => {
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 
-const Scorer = ({ user }) => {
+const Scorer = ({ user, setUser }) => {
 
     const [file, setFile] = useState(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
     const [result, setResult] = useState(null)
     const [dragging, setDragging] = useState(false)
+
+    const dispatch = useDispatch()
+    const {resume} = useSelector((state) => state.resume)
 
     // Pehle se analyze kiya hua resume ho to seedha dikha do
     useEffect(() => {
@@ -309,11 +316,30 @@ const Scorer = ({ user }) => {
             setLoading(true)
             setError('')
 
+
+           const coinResponse = await useCoins({
+    coins: 10,
+    action: "resume-scorer"
+});
+
+if (!coinResponse?.success) {
+    throw new Error(
+        coinResponse?.message || "Unable to deduct coins"
+    );
+}
+
+setUser((prev) => ({
+    ...prev,
+    interviewCoin: coinResponse.interviewCoin,
+}));
+
             const formData = new FormData()
             formData.append('resume', file)
 
             // Content-Type manually mat set karo, axios boundary khud lagata hai
             const response = await api.post('/api/resume/upload', formData)
+
+            dispatch(setResume(response?.data?.data))
 
             setResult(response.data?.data || null)
             setFile(null)
@@ -341,7 +367,7 @@ const Scorer = ({ user }) => {
                         <div className='pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent' />
 
                         <p className='relative mb-1.5 text-[10px] uppercase tracking-widest text-white/40'>
-                            Step 1 of 2
+                            Step 1 of 2 
                         </p>
 
                         <div className='relative mb-4 h-1 w-full rounded-full bg-white/10'>

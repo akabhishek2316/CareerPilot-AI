@@ -1,14 +1,22 @@
 
 import React, { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
-import { getCurrentUser } from '../apis/user.api.js'
 import Scorer from './pages/Scorer.jsx'
+import ResumeBuilder from './pages/ResumeBuilder.jsx'
+
+import { getCurrentUser } from '../apis/user.api.js'
+import { getResume } from '../apis/resume.api.js'
+import { setResume } from './redux/resumeSlice.js'
 
 const App = () => {
     const [user, setUser] = useState(null)
     const [loading, setLoading] = useState(true)
+
+    const dispatch = useDispatch()
 
     useEffect(() => {
         const getUser = async () => {
@@ -26,6 +34,22 @@ const App = () => {
         getUser()
     }, [])
 
+    useEffect(() => {
+        const getResumeData = async () => {
+            try {
+                const result = await getResume()
+
+                if (result?.data) {
+                    dispatch(setResume(result.data))
+                }
+            } catch (error) {
+                console.error("Resume Fetch Error:", error)
+            }
+        }
+
+        getResumeData()
+    }, [dispatch])
+
     if (loading) {
         return (
             <div className='fixed top-0 left-0 w-full z-[9999]'>
@@ -36,9 +60,41 @@ const App = () => {
 
     return (
         <Routes>
-            <Route path='/' element={user? <Navigate to="/dashboard" replace /> :  <Home setUser={setUser} />} />
-            <Route path='/dashboard' element={user? <Dashboard user={user} setUser={setUser}/> : <Navigate to="/" replace />} />
-            <Route path='/scorer' element={user? <Scorer user={user} setUser={setUser}/> : <Navigate to="/" replace />} />
+            <Route
+                path='/'
+                element={
+                    user
+                        ? <Navigate to="/dashboard" replace />
+                        : <Home setUser={setUser} />
+                }
+            />
+
+            <Route
+                path='/dashboard'
+                element={
+                    user
+                        ? <Dashboard user={user} setUser={setUser} />
+                        : <Navigate to="/" replace />
+                }
+            />
+
+            <Route
+                path='/scorer'
+                element={
+                    user
+                        ? <Scorer user={user} setUser={setUser} />
+                        : <Navigate to="/" replace />
+                }
+            />
+
+            <Route
+    path='/resume'
+    element={
+        user
+            ? <ResumeBuilder user={user} setUser={setUser} />
+            : <Navigate to="/" replace />
+    }
+/>
         </Routes>
     )
 }

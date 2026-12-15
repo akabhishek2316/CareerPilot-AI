@@ -46,6 +46,7 @@ const Dashboard = ({ user, setUser }) => {
                 onNavigate={handleNavigate}
                 onCreateInterview={() => {
                     console.log('Create Interview')
+                    navigate("/interview")
                 }}
                 onLogout={handleLogout}
             />

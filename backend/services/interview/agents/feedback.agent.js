@@ -3,6 +3,7 @@ import feedbackPrompt from "../prompts/feedbackPrompt.js";
 
 export const feedbackAgent = async (data) =>{
 
+    let response;
     try {
         const prompt = feedbackPrompt(data)
 
@@ -18,7 +19,7 @@ export const feedbackAgent = async (data) =>{
 
     } catch (error) {
         console.log("feedback agent parse error")
-        console.log(response.content)
+        console.log(response?.content)
 
         throw new Error ("failed to generate feedback")
     }

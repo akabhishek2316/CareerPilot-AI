@@ -277,8 +277,12 @@ const Scorer = ({ user, setUser }) => {
     useEffect(() => {
         const loadExisting = async () => {
             try {
-                const res = await api.get('/api/resume/get-resume')
-                if (res.data?.data) setResult(res.data.data)
+              const res = await api.get('/api/resume/get-resume')
+
+if (res.data?.data) {
+    setResult(res.data.data)
+    dispatch(setResume(res.data.data))
+}
             } catch (err) {
                 // 404 = abhi koi resume nahi, normal hai
                 if (err?.response?.status !== 404) console.error(err)

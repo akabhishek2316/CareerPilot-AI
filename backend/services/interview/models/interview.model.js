@@ -36,7 +36,7 @@ const feedbackSchema = new mongoose.Schema({
         default: 0,
     },
 
-    problemSloving: {
+    problemSolving: {
         type: Number,
         default: 0,
     },
@@ -47,8 +47,8 @@ const feedbackSchema = new mongoose.Schema({
     },
 
     feedback: {
-        type: Number,
-        default: 0,
+        type: String,
+        default: "",
     },
 
     improvements: {

@@ -10,12 +10,12 @@ export const startInterview = async (req, res) => {
             useResume = false,
             resume = {}, } = req.body;
 
-        if (!type && !role) {
-            return res.status(400).json({
-                success: false,
-                message: "interview type and role are required",
-            });
-        }
+        if (!type || !role) {
+    return res.status(400).json({
+        success: false,
+        message: "Interview type and role are required"
+    });
+}
 
         const result = await graph.invoke({
             action: "start",
@@ -37,6 +37,7 @@ export const startInterview = async (req, res) => {
     const interview = await Interview.create({
         userId,
         role,
+        type,
         useResume,
         questions,
         currentQuestion: 0,
@@ -65,12 +66,12 @@ export const submitAnswer = async (req, res) =>{
         const userId = req.headers["x-user-id"]
         const {interviewId , answer} = req.body
 
-        if (!interviewId && !answer) {
-            return res.status(400).json({
-                success: false,
-                message: "interviewId and answer are required"
-            })
-        }
+        if (!interviewId || !answer?.trim()) {
+    return res.status(400).json({
+        success: false,
+        message: "Interview ID and answer are required"
+    });
+}
         const interview = await Interview.findOne({
             _id: interviewId,
             userId,
@@ -120,22 +121,29 @@ export const submitAnswer = async (req, res) =>{
         currentQuestion.feedback = result.feedback;
         interview.currentQuestion++;
 
-        if (completed){
-           interview.status = "completed";
-           interview.overallScore = result.report.overallScore;
-           interview.summary = result.report.summary;
-           interview.strength = result.report.strength;
-           interview.weakness = result.report.weakness;
-           interview.recommendations = result.report.recommendations; 
-          
-           await interview.save()
-   
-           return res.status(200).json({
-               success : true,
-               completed : true,
-               interview, 
-           })
-        }
+        if (completed) {
+    interview.status = "completed";
+
+    interview.overallScore = result.report.overallScore;
+    interview.summary = result.report.summary;
+    interview.strength = result.report.strength || [];
+
+    interview.weaknesses =
+        result.report.weaknesses ||
+        result.report.weakness ||
+        [];
+
+    interview.recommendations =
+        result.report.recommendations || [];
+
+    await interview.save();
+
+    return res.status(200).json({
+        success: true,
+        completed: true,
+        interview
+    });
+}
 
        await interview.save()
 

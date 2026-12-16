@@ -56,6 +56,71 @@ const pickVoice = gender => {
     return pool.find(v => gender === "female" ? !isMale(v) : !isFemale(v)) || null;
 };
 
+// ---- Speech tracking: lets the UI know when the AI is talking ----
+let speechGen = 0;
+let activeSpeech = 0;
+const speechListeners = new Set();
+
+const notifySpeech = () => {
+    speechListeners.forEach(fn => fn(activeSpeech > 0));
+};
+
+const cancelSpeech = () => {
+    speechGen++;
+    activeSpeech = 0;
+    try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
+    notifySpeech();
+};
+
+// Queue a sentence to be spoken (does not cancel what is already speaking)
+const speakQueued = (text, gender, onEnd) => {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") return false;
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = pickVoice(gender);
+
+    if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+    } else {
+        utterance.lang = "en-US";
+    }
+
+    utterance.rate = 0.85;
+    utterance.pitch = gender === "female" ? 1.1 : 0.9;
+
+    const gen = speechGen;
+    let started = false;
+
+    // video follows the REAL audio start, not the moment we queue the text
+    utterance.onstart = () => {
+        if (gen !== speechGen) return;
+        started = true;
+        activeSpeech++;
+        notifySpeech();
+    };
+
+    const settle = () => {
+        if (gen !== speechGen || !started) return;
+        started = false;
+        activeSpeech = Math.max(0, activeSpeech - 1);
+        notifySpeech();
+    };
+
+    utterance.onend = () => {
+        settle();
+        onEnd?.();
+    };
+    utterance.onerror = () => {
+        settle();
+        onEnd?.();
+    };
+
+    synth.speak(utterance);
+    return true;
+};
+
 const Step2interview = ({ interviewData: initialInterview, user }) => {
     const navigate = useNavigate();
     const { id } = useParams();
@@ -71,7 +136,9 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
     const [feedback, setFeedback] = useState(null);
     const [report, setReport] = useState(null);
 
-    const [loadingPage, setLoadingPage] = useState(true);
+    const [loadingPage, setLoadingPage] = useState(
+        !initialInterview?.questions?.length
+    );
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -95,6 +162,7 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
 
     // --- Voice interview flow ---
     // phase: reading -> answering -> submitting -> feedback -> (next question) / done
+    const [aiSpeaking, setAiSpeaking] = useState(false);
     const [phase, setPhase] = useState("reading");
     const [listening, setListening] = useState(false);
     const [interim, setInterim] = useState("");
@@ -108,6 +176,10 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
     const submittingRef = useRef(false);
     const handleSubmitRef = useRef(() => {});
     const handleNextRef = useRef(() => {});
+    const pendingReportRef = useRef(null);
+    const finishFeedbackRef = useRef(() => {});
+    const [totalTime, setTotalTime] = useState(60);
+    const [hasPendingReport, setHasPendingReport] = useState(false);
 
     const questions = interview?.questions || [];
     const question = questions[currentIndex];
@@ -186,6 +258,11 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         answerRef.current = value;
         setAnswer(value);
     };
+
+    useEffect(() => {
+        speechListeners.add(setAiSpeaking);
+        return () => speechListeners.delete(setAiSpeaking);
+    }, []);
 
     useEffect(() => {
         micOnRef.current = micOn;
@@ -318,8 +395,11 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         setError("");
         setCode("// Write your solution here\n\n");
         setTimeLeft(question.timer || 60);
+        setTotalTime(question.timer || 60);
         setTimerActive(false);
         submittingRef.current = false;
+        pendingReportRef.current = null;
+        setHasPendingReport(false);
 
         stopListening();
         stopCamera();
@@ -343,60 +423,51 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         const estimatedMs =
             Math.max(3000, text.split(/\s+/).length * 600) + 1500;
 
-        if (synth && typeof SpeechSynthesisUtterance !== "undefined") {
-            synth.cancel();
+        // stop anything still being spoken (only if needed - avoids start delay)
+        if (synth && (synth.speaking || synth.pending)) {
+            cancelSpeech();
+        }
 
-            const speak = () => {
-                if (finished) return;
+        const speak = () => {
+            if (finished) return;
 
-                const utterance = new SpeechSynthesisUtterance(text);
-                const voice = pickVoice(voiceGender);
+            const ok = speakQueued(text, voiceGender, finishReading);
 
-                if (voice) {
-                    utterance.voice = voice;
-                    utterance.lang = voice.lang;
-                } else {
-                    utterance.lang = "en-US";
-                }
-
-                utterance.rate = 0.85; // slower, easy to follow
-                utterance.pitch = voiceGender === "female" ? 1.1 : 0.9;
-                utterance.onend = finishReading;
-                utterance.onerror = finishReading;
-
-                // If the browser blocks speech (no user gesture), don't hang
-                startTimer = setTimeout(() => {
-                    if (!synth.speaking) {
-                        fallbackTimer = setTimeout(finishReading, estimatedMs);
-                    }
-                }, 2000);
-
-                synth.speak(utterance);
-            };
-
-            // voices load asynchronously in Chrome/Edge
-            if (synth.getVoices().length) {
-                speak();
-            } else {
-                let spoke = false;
-                const once = () => {
-                    if (spoke) return;
-                    spoke = true;
-                    synth.removeEventListener("voiceschanged", once);
-                    speak();
-                };
-                synth.addEventListener("voiceschanged", once);
-                setTimeout(once, 1000);
+            if (!ok) {
+                fallbackTimer = setTimeout(finishReading, estimatedMs);
+                return;
             }
-        } else {
+
+            // If the browser blocks speech (no user gesture), don't hang
+            startTimer = setTimeout(() => {
+                if (!synth.speaking) {
+                    fallbackTimer = setTimeout(finishReading, estimatedMs);
+                }
+            }, 2500);
+        };
+
+        if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
             fallbackTimer = setTimeout(finishReading, estimatedMs);
+        } else if (synth.getVoices().length) {
+            speak(); // start immediately
+        } else {
+            // voices not loaded yet: wait briefly, but never more than 300ms
+            let spoke = false;
+            const once = () => {
+                if (spoke) return;
+                spoke = true;
+                synth.removeEventListener("voiceschanged", once);
+                speak();
+            };
+            synth.addEventListener("voiceschanged", once);
+            setTimeout(once, 300);
         }
 
         return () => {
             finished = true;
             clearTimeout(startTimer);
             clearTimeout(fallbackTimer);
-            window.speechSynthesis?.cancel();
+            cancelSpeech();
         };
     }, [currentIndex, interview?._id]);
 
@@ -405,12 +476,12 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         const video = aiVideoRef.current;
         if (!video) return;
 
-        if (phase === "reading") {
+        if (aiSpeaking) {
             video.play().catch(() => {});
         } else {
             video.pause();
         }
-    }, [phase, loadingPage, report]);
+    }, [aiSpeaking, loadingPage, report]);
 
     // ---------- Timer (auto submit at 0) ----------
     useEffect(() => {
@@ -429,13 +500,64 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         return () => clearTimeout(timer);
     }, [phase, timerActive, timeLeft]);
 
-    // Auto go to next question after feedback
+    // Interview finished -> go to the report page
     useEffect(() => {
-        if (phase !== "feedback" || report) return;
+        if (report?._id) {
+            cancelSpeech();
+            navigate(`/interview/${report._id}/report`, { replace: true });
+        }
+    }, [report]);
 
-        const timer = setTimeout(() => handleNextRef.current(), 6000);
-        return () => clearTimeout(timer);
-    }, [phase, report]);
+    // Read feedback aloud -> say "Next question" -> move on
+    useEffect(() => {
+        if (phase !== "feedback") return;
+
+        let done = false;
+        let safetyTimer = null;
+
+        const finish = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(safetyTimer);
+
+            // ignore late events from a cancelled speech
+            if (phaseRef.current !== "feedback") return;
+
+            cancelSpeech();
+
+            if (pendingReportRef.current) {
+                const finalReport = pendingReportRef.current;
+                pendingReportRef.current = null;
+                setReport(finalReport);
+                changePhase("done");
+            } else {
+                handleNextRef.current();
+            }
+        };
+
+        finishFeedbackRef.current = finish;
+
+        const text = (feedback?.feedback || feedback?.message || "")
+            .toString()
+            .trim();
+        const closing = pendingReportRef.current
+            ? "That was the last question. Let's look at your report."
+            : "Your next question is.";
+
+        const words = (text + " " + closing).split(/\s+/).length;
+        // safety net in case speech never fires (blocked / unsupported)
+        safetyTimer = setTimeout(finish, words * 600 + 6000);
+
+        if (text) {
+            speakQueued(text, voiceGender);
+        }
+        speakQueued(closing, voiceGender, finish);
+
+        return () => {
+            done = true;
+            clearTimeout(safetyTimer);
+        };
+    }, [phase]);
 
     // Camera controls
     const toggleCamera = async () => {
@@ -476,7 +598,7 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                 rec.onend = null;
                 try { rec.stop(); } catch { /* ignore */ }
             }
-            window.speechSynthesis?.cancel();
+            cancelSpeech();
         };
     }, []);
 
@@ -507,6 +629,12 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
     const handleSubmit = async (auto = false) => {
         if (submittingRef.current || !interview?._id) return;
         if (phaseRef.current !== "answering") return;
+
+        if (auto === true) {
+            // announce time up (queued, spoken while answer is being evaluated)
+            cancelSpeech();
+            speakQueued("Time is up.", voiceGender);
+        }
 
         // include any half-recognized words
         let text = (
@@ -542,12 +670,13 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
 
             // Final question completed
             if (result.completed) {
-                window.speechSynthesis?.cancel();
                 setFeedback(
                     result.interview?.questions?.[currentIndex]?.feedback || null
                 );
-                setReport(result.interview);
-                changePhase("done");
+                // show report only after feedback has been read aloud
+                pendingReportRef.current = result.interview;
+                setHasPendingReport(true);
+                changePhase("feedback");
                 return;
             }
 
@@ -692,88 +821,7 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                 className="w-full max-w-6xl bg-[#0E1016] border border-white/10 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl"
             >
 
-                {report ? (
-                    /* FINAL REPORT */
-                    <div className="p-6 sm:p-10">
-                        <div className="text-center mb-8">
-                            <div className="w-16 h-16 rounded-full bg-green-500/15 text-green-400 flex items-center justify-center mx-auto mb-4 text-3xl">
-                                <FiCheck />
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-bold">
-                                Interview Completed!
-                            </h1>
-                            <p className="text-gray-400 text-sm mt-2">
-                                Here is your interview performance report.
-                            </p>
-                        </div>
-
-                        <div className="grid sm:grid-cols-2 gap-4 mb-6">
-                            <div className="bg-[#191A23] rounded-xl p-5">
-                                <p className="text-gray-400 text-sm">Overall Score</p>
-                                <p className="text-4xl font-bold mt-2">
-                                    {report.overallScore ?? 0}
-                                </p>
-                            </div>
-                            <div className="bg-[#191A23] rounded-xl p-5">
-                                <p className="text-gray-400 text-sm">Questions</p>
-                                <p className="text-4xl font-bold mt-2">
-                                    {report.questions?.length || 0}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="grid md:grid-cols-2 gap-4">
-                            <div className="bg-[#191A23] rounded-xl p-5">
-                                <h3 className="font-semibold text-green-400 mb-3">
-                                    Strengths
-                                </h3>
-                                {(report.strength || []).map((item, i) => (
-                                    <p key={i} className="text-sm text-gray-300 mb-2">
-                                        • {item}
-                                    </p>
-                                ))}
-                            </div>
-
-                            <div className="bg-[#191A23] rounded-xl p-5">
-                                <h3 className="font-semibold text-red-400 mb-3">
-                                    Weaknesses
-                                </h3>
-                                {(report.weaknesses || []).map((item, i) => (
-                                    <p key={i} className="text-sm text-gray-300 mb-2">
-                                        • {item}
-                                    </p>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="bg-[#191A23] rounded-xl p-5 mt-4">
-                            <h3 className="font-semibold mb-3">
-                                AI Summary
-                            </h3>
-                            <p className="text-sm text-gray-300 leading-7">
-                                {report.summary || "No summary available."}
-                            </p>
-                        </div>
-
-                        <div className="bg-[#191A23] rounded-xl p-5 mt-4">
-                            <h3 className="font-semibold mb-3">
-                                Recommendations
-                            </h3>
-                            {(report.recommendations || []).map((item, i) => (
-                                <p key={i} className="text-sm text-gray-300 mb-2">
-                                    • {item}
-                                </p>
-                            ))}
-                        </div>
-
-                        <button
-                            onClick={() => navigate("/dashboard")}
-                            className="w-full mt-7 bg-white text-black rounded-xl py-3.5 font-semibold"
-                        >
-                            Back to Dashboard
-                        </button>
-                    </div>
-                ) : (
+                {report ? null : (
 
                     <div className="grid grid-cols-1 lg:grid-cols-[36%_64%]">
 
@@ -789,18 +837,18 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                     loop
                                     preload="auto"
                                     className={`w-full h-full object-cover transition-opacity ${
-                                        phase === "reading" ? "opacity-100" : "opacity-40"
+                                        aiSpeaking ? "opacity-100" : "opacity-40"
                                     }`}
                                 />
 
-                                {phase === "reading" && (
+                                {aiSpeaking && (
                                     <div className="absolute bottom-2 left-2 flex items-center gap-2 bg-black/60 rounded-full px-3 py-1.5">
                                         <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
                                         <span className="text-xs">AI Speaking</span>
                                     </div>
                                 )}
 
-                                {phase === "answering" && (
+                                {phase === "answering" && !aiSpeaking && (
                                     <div className="absolute bottom-2 left-2 flex items-center gap-2 bg-black/60 rounded-full px-3 py-1.5">
                                         <span className={`w-2 h-2 rounded-full ${listening ? "bg-red-500 animate-pulse" : "bg-gray-400"}`} />
                                         <span className="text-xs">
@@ -903,13 +951,48 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                     </p>
                                 </div>
 
-                                <div className={`w-16 h-16 shrink-0 rounded-full border-4 flex items-center justify-center font-semibold ${
-                                    timeLeft <= 10
-                                        ? "border-red-500 text-red-400"
-                                        : "border-white text-white"
-                                }`}>
-                                    {formatTime(timeLeft)}
-                                </div>
+                                {(() => {
+                                    const radius = 28;
+                                    const circumference = 2 * Math.PI * radius;
+                                    const progress = Math.max(
+                                        0,
+                                        Math.min(1, timeLeft / (totalTime || 60))
+                                    );
+                                    const low = timeLeft <= 10;
+
+                                    return (
+                                        <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                                            <svg
+                                                className="absolute inset-0 -rotate-90"
+                                                viewBox="0 0 64 64"
+                                            >
+                                                <circle
+                                                    cx="32"
+                                                    cy="32"
+                                                    r={radius}
+                                                    fill="none"
+                                                    stroke="rgba(255,255,255,0.12)"
+                                                    strokeWidth="4"
+                                                />
+                                                <circle
+                                                    cx="32"
+                                                    cy="32"
+                                                    r={radius}
+                                                    fill="none"
+                                                    stroke={low ? "#ef4444" : "#ffffff"}
+                                                    strokeWidth="4"
+                                                    strokeLinecap="round"
+                                                    strokeDasharray={circumference}
+                                                    strokeDashoffset={circumference * (1 - progress)}
+                                                    style={{ transition: "stroke-dashoffset 1s linear, stroke 0.3s" }}
+                                                />
+                                            </svg>
+                                            <span className={`relative text-sm font-semibold ${low ? "text-red-400" : "text-white"}`}>
+                                                {formatTime(timeLeft)}
+                                            </span>
+                                        </div>
+                                    );
+                                })()}
                             </div>
 
                             {/* Question */}
@@ -1036,7 +1119,7 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                         {phase === "reading"
                                             ? "AI is reading the question..."
                                             : phase === "feedback"
-                                                ? "Next question starts automatically..."
+                                                ? "AI is reading your feedback..."
                                                 : "Auto-submits when timer ends · Ctrl + Enter to submit"}
                                     </p>
 
@@ -1054,10 +1137,10 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                         </button>
                                     ) : (
                                         <button
-                                            onClick={handleNextQuestion}
+                                            onClick={() => finishFeedbackRef.current()}
                                             className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white text-black text-sm font-semibold flex items-center justify-center gap-2"
                                         >
-                                            Next Question <FiArrowRight />
+                                            {hasPendingReport ? "View Report" : "Next Question"} <FiArrowRight />
                                         </button>
                                     )}
 

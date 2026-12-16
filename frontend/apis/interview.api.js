@@ -59,3 +59,19 @@ export const submitInterviewAnswer = async ({
         throw error;
     }
 };
+
+
+// All interviews of the logged-in user (dashboard)
+export const getAllInterviews = async () => {
+    try {
+        const response = await api.get("/api/interview/history");
+
+        return response.data;
+    } catch (error) {
+        console.error(
+            "Get All Interviews Error:",
+            error.response?.data || error.message
+        );
+        throw error;
+    }
+};

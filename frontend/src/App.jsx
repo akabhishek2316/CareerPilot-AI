@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 
 import Home from './pages/Home'
@@ -14,12 +14,16 @@ import { setResume } from './redux/resumeSlice.js'
 import InterviewStart from './pages/InterviewStart.jsx'
 import InterviewPage from './pages/InterviewPage.jsx'
 import InterviewReport from './pages/InterviewReport.jsx'
+import Billing from './pages/Billing.jsx'
+import AdminPayments from './pages/AdminPayments.jsx'
+import ChatAssistant from './components/assistant/ChatAssistant.jsx'
 
 const App = () => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   const dispatch = useDispatch()
+  const location = useLocation()
 
   useEffect(() => {
     const getUser = async () => {
@@ -61,7 +65,12 @@ const App = () => {
     )
   }
 
+  // hidden during the live interview so answers can't be looked up
+  const inLiveInterview = /^\/interview\/[^/]+\/?$/.test(location.pathname)
+  const assistantPage = location.pathname.split('/')[1] || 'home'
+
   return (
+    <>
     <Routes>
       <Route
         path='/'
@@ -125,7 +134,30 @@ const App = () => {
             : <Navigate to="/" replace />
         }
       />
+
+      <Route
+        path='/billing'
+        element={
+          user
+            ? <Billing user={user} setUser={setUser} />
+            : <Navigate to="/" replace />
+        }
+      />
+
+      <Route
+        path='/admin/payments'
+        element={
+          user
+            ? <AdminPayments user={user} />
+            : <Navigate to="/" replace />
+        }
+      />
     </Routes>
+
+    {user && !inLiveInterview && (
+      <ChatAssistant user={user} page={assistantPage} />
+    )}
+    </>
   )
 }
 

@@ -25,6 +25,17 @@ app.get("/", (req, res) => {
     res.send("hello from gateway")
 })
 
+// Billing (UPI payments + receipt image upload) - login zaroori, multipart ke liye parseReqBody: false
+app.use(
+    "/api/auth/billing",
+    isAuth,
+    proxyWithHeaders(process.env.AUTH_SERVICE_URL, {
+        parseReqBody: false,
+        // mount path is stripped by express -> add it back for the auth service
+        proxyReqPathResolver: (req) => "/billing" + req.url,
+    })
+)
+
 // Auth service (login / logout) - public
 // NOTE: express.json() yahan global nahi lagaya, warna proxy ko body dobara bhejni padti hai
 app.use("/api/auth", proxy(process.env.AUTH_SERVICE_URL))
@@ -39,6 +50,12 @@ app.use(
     "/api/interview",
     isAuth,
     proxyWithHeaders(process.env.INTERVIEW_SERVICE_URL, { parseReqBody: false })
+)
+
+app.use(
+    "/api/roadmap",
+    isAuth,
+    proxyWithHeaders(process.env.ROADMAP_SERVICE_URL, { parseReqBody: false })
 )
 
 app.get("/api/me", isAuth, getCurrentUser)

@@ -22,6 +22,11 @@ const userSchema = new mongoose.Schema({
     interviewCoin: {
         type: Number,
         default: 150
+    },
+
+    plan: {
+        type: String,
+        default: "free"
     }
 },{
     timestamps: true,

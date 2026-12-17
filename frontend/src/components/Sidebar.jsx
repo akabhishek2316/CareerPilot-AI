@@ -271,7 +271,8 @@ const Sidebar = ({
                     <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-                        title={collapsed ? `${coins} Interview Coins` : ''}
+                        onClick={() => goTo('/billing')}
+                        title={collapsed ? `${coins} Interview Coins` : 'Buy more coins'}
                         className={`
                             w-full rounded-xl bg-[#171717]
                             text-white flex items-center

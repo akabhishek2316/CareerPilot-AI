@@ -22,10 +22,10 @@ const SUGGESTIONS = [
 ];
 
 const WELCOME =
-    "Hi! I am your FresherAI assistant. Ask me any technical doubt, interview question, resume tip or how the app works.";
+    "Hi! I am your CrackInterview assistant. Ask me any technical doubt, interview question, resume tip or how the app works.";
 
 const ChatAssistant = ({ user, page = "app" }) => {
-    const storageKey = `fresherai-chat-${user?.userId || user?.email || "guest"}`;
+    const storageKey = `CrackInterview-chat-${user?.userId || user?.email || "guest"}`;
 
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([]);
@@ -142,7 +142,7 @@ const ChatAssistant = ({ user, page = "app" }) => {
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold leading-4">
-                                        FresherAI Assistant
+                                        CrackInterview Assistant
                                     </p>
                                     <p className="text-[11px] text-green-400 mt-0.5">
                                         ● Online

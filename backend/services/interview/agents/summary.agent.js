@@ -3,10 +3,12 @@ import summaryPrompt from "../prompts/summaryPrompt.js";
 
 export const summaryAgent = async (data) =>{
 
+    let response;
+
     try {
         const prompt = summaryPrompt(data)
 
-        const response = await llm.invoke(prompt)
+        response = await llm.invoke(prompt)
 
         const cleared = response.content
         .replace(/```json/g, "")
@@ -18,7 +20,7 @@ export const summaryAgent = async (data) =>{
 
     } catch (error) {
         console.log("summary agent parse error")
-        console.log(response.content)
+        console.log(response?.content)
 
         throw new Error ("failed to generate summary")
     }

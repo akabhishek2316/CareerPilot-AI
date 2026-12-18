@@ -75,3 +75,19 @@ export const getAllInterviews = async () => {
         throw error;
     }
 };
+
+
+// End the interview early -> returns the completed interview (report)
+export const endInterviewApi = async (interviewId) => {
+    try {
+        const response = await api.post("/api/interview/end", { interviewId });
+
+        return response.data;
+    } catch (error) {
+        console.error(
+            "End Interview Error:",
+            error.response?.data || error.message
+        );
+        throw error;
+    }
+};

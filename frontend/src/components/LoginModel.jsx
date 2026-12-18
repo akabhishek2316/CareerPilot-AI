@@ -73,7 +73,7 @@ const LoginModel = ({ onclose, setUser }) => {
                         <div className='text-center mt-1'>
 
                             <h2 className='text-lg font-bold text-white'>
-                                Sign In to <span className='text-blue-400'>FresherAI</span>
+                                Sign In to <span className='text-blue-400'>CrackInterview</span>
                             </h2>
 
                             <p className='text-xs text-white/40 mt-2'>

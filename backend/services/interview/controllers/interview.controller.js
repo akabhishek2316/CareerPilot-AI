@@ -1,5 +1,6 @@
 import graph from "../graph/graph.js";
 import Interview from "../models/interview.model.js";
+import { summaryAgent } from "../agents/summary.agent.js";
 
 export const startInterview = async (req, res) => {
     try {
@@ -217,3 +218,61 @@ export const getAllInterviews = async (req, res) => {
         })
     }
 }
+
+
+// End the interview early and build the report from the questions answered so far
+export const endInterview = async (req, res) => {
+    try {
+        const userId = req.headers["x-user-id"];
+        const { interviewId } = req.body;
+
+        const interview = await Interview.findOne({ _id: interviewId, userId });
+
+        if (!interview) {
+            return res.status(404).json({
+                success: false,
+                message: "interview not found"
+            });
+        }
+
+        // already finished: just return it
+        if (interview.status === "completed") {
+            return res.status(200).json({ success: true, completed: true, interview });
+        }
+
+        const answered = interview.questions.filter(
+            q => q.userAnswer && q.feedback
+        );
+
+        if (answered.length === 0) {
+            interview.overallScore = 0;
+            interview.summary =
+                "The interview was ended before any question was answered, so there is nothing to evaluate.";
+            interview.strength = [];
+            interview.weaknesses = ["No questions were answered."];
+            interview.recommendations = [
+                "Take the interview again and answer each question within the time limit."
+            ];
+        } else {
+            const report = await summaryAgent({
+                role: interview.role,
+                type: interview.type,
+                questions: answered
+            });
+
+            interview.overallScore = report.overallScore;
+            interview.summary = report.summary;
+            interview.strength = report.strength || report.strengths || [];
+            interview.weaknesses = report.weaknesses || report.weakness || [];
+            interview.recommendations = report.recommendations || [];
+        }
+
+        interview.status = "completed";
+        await interview.save();
+
+        return res.status(200).json({ success: true, completed: true, interview });
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};

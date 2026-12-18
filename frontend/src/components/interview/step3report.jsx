@@ -276,6 +276,17 @@ const Step3report = ({ report, user, setUser, onBack }) => {
                                     </div>
                                 )}
 
+                                {fb.idealAnswer && (
+                                    <div className="mt-5 bg-blue-500/10 border border-blue-500/15 rounded-xl p-4">
+                                        <p className="text-[10px] tracking-widest text-blue-400 font-semibold uppercase mb-2">
+                                            Ideal Answer
+                                        </p>
+                                        <p className="text-xs sm:text-[13px] text-gray-300 leading-6">
+                                            {fb.idealAnswer}
+                                        </p>
+                                    </div>
+                                )}
+
                                 {fb.improvements?.length > 0 && (
                                     <div className="mt-5">
                                         <p className="text-xs font-semibold mb-3">

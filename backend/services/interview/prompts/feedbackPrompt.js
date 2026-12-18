@@ -139,6 +139,33 @@ Examples
 Do NOT repeat the feedback.
 
 ================================================
+Ideal Answer Rules
+================================================
+
+Also write "idealAnswer": a short model answer that shows the candidate
+what a good answer to THIS question should have covered.
+
+It must be:
+
+- 2 to 3 short sentences, maximum 60 words
+- plain spoken English (it will be read aloud by a voice)
+- the key points an interviewer expects, not a long explanation
+- written as the answer itself, not as feedback about the candidate
+
+Do NOT use:
+
+- markdown, bullet points, numbering, or code blocks
+- symbols that are hard to read aloud
+- phrases like "The candidate should..."
+
+For coding questions, describe the approach in words
+(for example "Use a set to track seen values, then return the first repeat.")
+instead of writing code.
+
+If the candidate's answer was already excellent, still give a concise
+model answer.
+
+================================================
 Return ONLY valid JSON.
 
 Example
@@ -154,6 +181,7 @@ Example
   "problemSolving":83,
   "creativity":75,
   "feedback":"Good answer. Adding more implementation details would make it stronger.",
+  "idealAnswer":"A closure is a function that remembers the variables from the place where it was created, even after that outer function has finished. It is commonly used for private data and callbacks. For example, a counter function can keep its count hidden and update it on every call.",
   "improvements":[
     "Use practical examples.",
     "Explain key concepts clearly.",

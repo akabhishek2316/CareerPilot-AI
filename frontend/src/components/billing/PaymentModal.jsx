@@ -393,7 +393,7 @@ const PaymentModal = ({ plan, onClose, onSubmitted }) => {
                                 {[
                                     ["UPI ID", order.upi.id, "upi"],
                                     ["Amount", order.amount, "amount"],
-                                    ["Note (optional)", `FresherAI ${order.orderCode}`, "note"]
+                                    ["Note (optional)", `CrackInterview ${order.orderCode}`, "note"]
                                 ].map(([label, value, key]) => (
                                     <div
                                         key={key}

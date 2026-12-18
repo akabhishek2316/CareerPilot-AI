@@ -6,7 +6,7 @@ import { FiArrowLeft, FiArrowRight, FiEye, FiRotateCcw } from 'react-icons/fi'
 import { STEPS, StepBody, emptyResume } from '../components/resume/ResumeSteps'
 import ResumePreview from '../components/resume/ResumePreview'
 
-const STORAGE_KEY = 'fresherai-resume-draft'
+const STORAGE_KEY = 'CrackInterview-resume-draft'
 
 // Draft browser me save rehta hai, refresh par data na jaye
 const loadDraft = () => {
@@ -105,7 +105,7 @@ const ResumeBuilder = ({user, setUser}) => {
                         </button>
 
                         <div onClick={() => navigate('/dashboard')} className='flex cursor-pointer items-center gap-2'>
-                            <span className='text-base font-extrabold'>Fresher.AI</span>
+                            <span className='text-base font-extrabold'>CrackInterview</span>
                             <span className='hidden rounded bg-black/5 px-2 py-0.5 text-[11px] text-black/50 sm:block'>
                                 Resume Builder
                             </span>

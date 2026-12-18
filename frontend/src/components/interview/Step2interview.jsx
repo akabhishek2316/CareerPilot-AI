@@ -15,7 +15,9 @@ import {
     FiCheck,
     FiMessageSquare,
     FiX,
-    FiCopy
+    FiCopy,
+    FiArrowLeft,
+    FiPower
 } from "react-icons/fi";
 
 import maleVideo from "../../assets/male-ai.mp4";
@@ -23,7 +25,8 @@ import femaleVideo from "../../assets/female-ai.mp4";
 
 import {
     getInterview,
-    submitInterviewAnswer
+    submitInterviewAnswer,
+    endInterviewApi
 } from "../../../apis/interview.api.js";
 
 
@@ -87,7 +90,7 @@ const speakQueued = (text, gender, onEnd) => {
         utterance.lang = "en-US";
     }
 
-    utterance.rate = 0.85;
+    utterance.rate = 0.95;
     utterance.pitch = gender === "female" ? 1.1 : 0.9;
 
     const gen = speechGen;
@@ -168,6 +171,12 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
     const [interim, setInterim] = useState("");
 
     const phaseRef = useRef("reading");
+    const deadlineRef = useRef(null);
+    const deadlineKey = () => `fai_dl_${interview?._id}_${currentIndex}`;
+    const answerKey = () => `fai_ans_${interview?._id}_${currentIndex}`;
+    const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+    const lsDel = k => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
     const answerRef = useRef("");
     const interimRef = useRef("");
     const micOnRef = useRef(true);
@@ -403,6 +412,27 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
 
         stopListening();
         stopCamera();
+
+        // ---- Page was refreshed while this question was already running ----
+        // Continue from the REAL remaining time (no re-reading, no timer reset).
+        const savedDeadline = Number(lsGet(deadlineKey()));
+        deadlineRef.current = null;
+        if (savedDeadline) {
+            const total = question.timer || 60;
+            deadlineRef.current = savedDeadline;
+            const remaining = Math.max(
+                0,
+                Math.min(total, Math.ceil((savedDeadline - Date.now()) / 1000))
+            );
+            const savedAnswer = lsGet(answerKey());
+            if (savedAnswer) updateAnswer(savedAnswer);
+            setTimeLeft(remaining);
+            changePhase("answering");
+            setTimerActive(true);
+            if (micOnRef.current && remaining > 0) startListening();
+            return () => { cancelSpeech(); };
+        }
+
         changePhase("reading");
 
         // Reading finished -> AI video off, mic on, timer starts
@@ -411,6 +441,10 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
             finished = true;
             clearTimeout(startTimer);
             clearTimeout(fallbackTimer);
+
+            const total = question.timer || 60;
+            deadlineRef.current = Date.now() + total * 1000;
+            lsSet(deadlineKey(), String(deadlineRef.current));
 
             changePhase("answering");
             setTimerActive(true);
@@ -471,7 +505,7 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         };
     }, [currentIndex, interview?._id]);
 
-    // AI video plays only while the AI is reading the question
+    // AI video plays only while the AI is speaking and pauses the moment a sentence ends
     useEffect(() => {
         const video = aiVideoRef.current;
         if (!video) return;
@@ -483,22 +517,50 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         }
     }, [aiSpeaking, loadingPage, report]);
 
-    // ---------- Timer (auto submit at 0) ----------
+    // ---------- Timer (based on a real deadline, so refresh / background tabs stay accurate) ----------
     useEffect(() => {
         if (phase !== "answering" || !timerActive) return;
 
-        if (timeLeft <= 0) {
-            setTimerActive(false);
-            handleSubmitRef.current(true);
-            return;
+        if (!deadlineRef.current) {
+            deadlineRef.current = Date.now() + timeLeft * 1000;
         }
 
-        const timer = setTimeout(() => {
-            setTimeLeft(prev => Math.max(0, prev - 1));
-        }, 1000);
+        let fired = false;
+        const tick = () => {
+            const rem = Math.max(
+                0,
+                Math.ceil((deadlineRef.current - Date.now()) / 1000)
+            );
+            setTimeLeft(rem);
 
-        return () => clearTimeout(timer);
-    }, [phase, timerActive, timeLeft]);
+            if (rem <= 0 && !fired) {
+                fired = true;
+                clearInterval(timer);
+                setTimerActive(false);
+                handleSubmitRef.current(true);
+            }
+        };
+
+        const timer = setInterval(tick, 250);
+        tick();
+
+        return () => clearInterval(timer);
+    }, [phase, timerActive]);
+
+    // remember the typed answer so a refresh does not lose it
+    useEffect(() => {
+        if (phase === "answering" && interview?._id) {
+            if (answer) lsSet(answerKey(), answer);
+        }
+    }, [answer, phase]);
+
+    // question submitted -> forget the saved deadline / answer
+    useEffect(() => {
+        if (phase === "feedback" || phase === "done") {
+            lsDel(deadlineKey());
+            lsDel(answerKey());
+        }
+    }, [phase]);
 
     // Interview finished -> go to the report page
     useEffect(() => {
@@ -544,12 +606,24 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
             ? "That was the last question. Let's look at your report."
             : "Your next question is.";
 
-        const words = (text + " " + closing).split(/\s+/).length;
+        // short model answer (read aloud after the feedback) - strip markdown/code symbols
+        const ideal = (feedback?.idealAnswer || "")
+            .toString()
+            .replace(/```[\s\S]*?```/g, " ")
+            .replace(/[`*#_>]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        const words = (text + " " + ideal + " " + closing).split(/\s+/).length;
         // safety net in case speech never fires (blocked / unsupported)
         safetyTimer = setTimeout(finish, words * 600 + 6000);
 
         if (text) {
             speakQueued(text, voiceGender);
+        }
+        if (ideal) {
+            speakQueued("Here is what a good answer looks like.", voiceGender);
+            speakQueued(ideal, voiceGender);
         }
         speakQueued(closing, voiceGender, finish);
 
@@ -721,6 +795,53 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
         }
     };
 
+    // ---------- Back / End interview ----------
+    const [confirmType, setConfirmType] = useState(null); // null | "back" | "end"
+    const [ending, setEnding] = useState(false);
+    const [endError, setEndError] = useState("");
+
+    const stopEverything = () => {
+        cancelSpeech();
+        stopListening();
+        stopCamera();
+        setTimerActive(false);
+    };
+
+    const leaveInterview = () => {
+        stopEverything();
+        setConfirmType(null);
+        navigate("/dashboard");
+    };
+
+    const endInterviewNow = async () => {
+        if (ending || !interview?._id) return;
+
+        setEnding(true);
+        setEndError("");
+
+        // block auto-submit / next-question logic while we finish
+        submittingRef.current = true;
+        stopEverything();
+
+        try {
+            const result = await endInterviewApi(interview._id);
+            const finalId = result?.interview?._id || interview._id;
+
+            lsDel(deadlineKey());
+            lsDel(answerKey());
+
+            navigate(`/interview/${finalId}/report`, { replace: true });
+        } catch (err) {
+            submittingRef.current = false;
+            setEnding(false);
+            setEndError(
+                err?.response?.data?.message ||
+                err.message ||
+                "Unable to end the interview."
+            );
+        }
+    };
+
     // Next question
     const handleNextQuestion = () => {
         if (report) return;
@@ -836,9 +957,10 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                     playsInline
                                     loop
                                     preload="auto"
-                                    className={`w-full h-full object-cover transition-opacity ${
-                                        aiSpeaking ? "opacity-100" : "opacity-40"
-                                    }`}
+                                    disablePictureInPicture
+                                    controlsList="nodownload noremoteplayback nofullscreen"
+                                    onContextMenu={e => e.preventDefault()}
+                                    className="w-full h-full object-cover pointer-events-none"
                                 />
 
                                 {aiSpeaking && (
@@ -883,6 +1005,7 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                         autoPlay
                                         muted
                                         playsInline
+                                        disablePictureInPicture
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
@@ -940,6 +1063,23 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
 
                         {/* RIGHT PANEL */}
                         <div className="p-4 sm:p-6 flex flex-col">
+
+                            <div className="flex justify-between items-center gap-3 mb-4">
+                                <button
+                                    onClick={() => { setEndError(""); setConfirmType("back"); }}
+                                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-xs text-gray-300"
+                                >
+                                    <FiArrowLeft /> Back
+                                </button>
+
+                                <button
+                                    onClick={() => { setEndError(""); setConfirmType("end"); }}
+                                    disabled={loading}
+                                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-500/15 border border-red-500/30 hover:bg-red-500/25 text-xs font-semibold text-red-400 disabled:opacity-40"
+                                >
+                                    <FiPower /> End Interview
+                                </button>
+                            </div>
 
                             <div className="flex justify-between items-center gap-3 mb-6">
                                 <div>
@@ -1096,6 +1236,17 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                         </p>
                                     )}
 
+                                    {feedback.idealAnswer && (
+                                        <div className="mt-4 bg-[#0B1530] border border-blue-900 rounded-lg p-3">
+                                            <p className="text-xs text-blue-400 font-semibold mb-2">
+                                                IDEAL ANSWER
+                                            </p>
+                                            <p className="text-sm text-gray-300 leading-6">
+                                                {feedback.idealAnswer}
+                                            </p>
+                                        </div>
+                                    )}
+
                                     {feedback.improvements?.length > 0 && (
                                         <div className="mt-3">
                                             <p className="text-xs text-gray-400 mb-2">
@@ -1119,7 +1270,7 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                                         {phase === "reading"
                                             ? "AI is reading the question..."
                                             : phase === "feedback"
-                                                ? "AI is reading your feedback..."
+                                                ? "AI is reading your feedback and the ideal answer..."
                                                 : "Auto-submits when timer ends · Ctrl + Enter to submit"}
                                     </p>
 
@@ -1267,6 +1418,77 @@ const Step2interview = ({ interviewData: initialInterview, user }) => {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {/* Back / End confirmation */}
+            {confirmType && (
+                <div
+                    className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+                    onClick={() => !ending && setConfirmType(null)}
+                >
+                    <div
+                        onClick={e => e.stopPropagation()}
+                        className="w-full max-w-md bg-[#15161D] border border-white/10 rounded-2xl p-6 shadow-2xl text-white"
+                    >
+                        {confirmType === "back" ? (
+                            <>
+                                <h3 className="text-lg font-bold">Leave the interview?</h3>
+                                <p className="text-sm text-gray-400 mt-2 leading-6">
+                                    Your interview will <b className="text-white">not</b> end
+                                    if you go back. You can continue it later from the
+                                    Dashboard, but the timer of the current question keeps
+                                    running. To finish and see your report, use
+                                    "End Interview".
+                                </p>
+
+                                <div className="mt-6 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+                                    <button
+                                        onClick={() => setConfirmType(null)}
+                                        className="px-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm"
+                                    >
+                                        Stay
+                                    </button>
+                                    <button
+                                        onClick={leaveInterview}
+                                        className="px-4 py-2.5 rounded-lg bg-white text-black text-sm font-semibold"
+                                    >
+                                        Leave
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <h3 className="text-lg font-bold">End this interview?</h3>
+                                <p className="text-sm text-gray-400 mt-2 leading-6">
+                                    The interview will end now and your report will be
+                                    generated from the questions you have answered so far.
+                                    This cannot be undone.
+                                </p>
+
+                                {endError && (
+                                    <p className="mt-3 text-sm text-red-400">{endError}</p>
+                                )}
+
+                                <div className="mt-6 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+                                    <button
+                                        onClick={() => setConfirmType(null)}
+                                        disabled={ending}
+                                        className="px-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm disabled:opacity-40"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={endInterviewNow}
+                                        disabled={ending}
+                                        className="px-4 py-2.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold disabled:opacity-60"
+                                    >
+                                        {ending ? "Generating report..." : "End & View Report"}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

@@ -55,6 +55,12 @@ const feedbackSchema = new mongoose.Schema({
         type: [String],
         default: [],
     },
+
+    // short model answer shown / read aloud after the feedback
+    idealAnswer: {
+        type: String,
+        default: "",
+    },
 },{_id: false})
 
 const questionSchema = new mongoose.Schema({

@@ -67,7 +67,7 @@ const Navbar = ({ label }) => {
                 </button>
 
                 <div onClick={() => navigate('/dashboard')} className='flex cursor-pointer items-center gap-1.5'>
-                    <span className='text-sm font-extrabold text-[#0A0A0A] sm:text-base'>FresherAI</span>
+                    <span className='text-sm font-extrabold text-[#0A0A0A] sm:text-base'>CrackInterview</span>
                     <span className='hidden rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-black/50 sm:block'>
                         {label}
                     </span>
@@ -185,23 +185,23 @@ const ResultView = ({ result, fallbackName, onReupload }) => {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45 }}
-                className='mb-3 flex items-center gap-5 rounded-2xl bg-[#111214] p-5 sm:gap-7 sm:p-6'
+                className='mb-3 flex flex-col items-center gap-4 rounded-2xl bg-[#111214] p-5 text-center sm:flex-row sm:gap-7 sm:p-6 sm:text-left'
             >
                 <ScoreRing score={score} color={meta.color} />
 
-                <div className='min-w-0'>
+                <div className='min-w-0 w-full'>
                     <p className='text-xs text-white/45'>Resume score</p>
                     <p className='mt-0.5 text-2xl font-extrabold text-white sm:text-3xl'>{meta.label}</p>
 
                     {result?.suggestedRole && (
-                        <p className='mt-1.5 flex items-center gap-1.5 text-sm font-medium text-[#C4B5FD]'>
-                            <FiUser size={13} />
+                        <p className='mt-1.5 flex items-start justify-center gap-1.5 text-sm font-medium text-[#C4B5FD] sm:justify-start'>
+                            <FiUser size={13} className='mt-1 shrink-0' />
                             {result.suggestedRole}
                         </p>
                     )}
 
                     {result?.summary && (
-                        <p className='mt-3 max-w-xl text-xs leading-relaxed text-white/50 sm:text-[13px]'>
+                        <p className='mx-auto mt-3 max-w-xl text-xs leading-relaxed text-white/50 sm:mx-0 sm:text-[13px]'>
                             {result.summary}
                         </p>
                     )}

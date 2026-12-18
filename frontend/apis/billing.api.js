@@ -2,6 +2,10 @@ import api from "../src/utils/axios.js"
 
 const BASE = "/api/auth/billing"
 
+// public (no login) - used on the home page
+export const getPublicPlans = async () =>
+    (await api.get("/api/auth/public-plans")).data
+
 export const getPlans = async () => (await api.get(`${BASE}/plans`)).data
 
 export const getWallet = async () => (await api.get(`${BASE}/wallet`)).data

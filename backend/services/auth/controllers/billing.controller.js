@@ -53,16 +53,16 @@ const serializeOrder = (order) => {
     if (o.status === "pending_payment") {
         const params = new URLSearchParams({
             pa: process.env.UPI_ID || "",
-            pn: process.env.UPI_NAME || "FresherAI",
+            pn: process.env.UPI_NAME || "CrackInterview",
             am: toRupees(o.amountPaise),
             cu: "INR",
-            tn: `FresherAI ${o.orderCode}`,
+            tn: `CrackInterview ${o.orderCode}`,
             tr: o.orderCode,
         })
 
         result.upi = {
             id: process.env.UPI_ID || "",
-            name: process.env.UPI_NAME || "FresherAI",
+            name: process.env.UPI_NAME || "CrackInterview",
             link: `upi://pay?${params.toString()}`,
         }
     }
@@ -91,6 +91,17 @@ export const getPlans = async (req, res) => {
         currentPlan: user?.plan || "free",
         interviewCoin: user?.interviewCoin ?? 0,
         upiConfigured: Boolean(process.env.UPI_ID),
+    })
+}
+
+// public (no login): plans shown on the landing page
+export const getPublicPlans = async (req, res) => {
+    return res.status(200).json({
+        success: true,
+        plans: Object.values(PLANS).map((plan) => ({
+            ...plan,
+            price: plan.pricePaise / 100,
+        })),
     })
 }
 

@@ -124,7 +124,8 @@ const Sidebar = ({
                     >
 
                         <div className="w-9 h-9 shrink-0 rounded-xl bg-black flex items-center justify-center shadow-md">
-                            <GiArtificialHive size={21} color="white" />
+                            {/* <GiArtificialHive size={21} color="white" /> */}
+                            <img src="pwa-192x192.png" alt="logo" />
                         </div>
 
                         <AnimatePresence>
@@ -135,7 +136,7 @@ const Sidebar = ({
                                     exit={{ opacity: 0, x: -8 }}
                                     className="font-extrabold text-lg tracking-tight whitespace-nowrap"
                                 >
-                                    FresherAI
+                                    CrackInterview
                                 </motion.span>
                             )}
                         </AnimatePresence>

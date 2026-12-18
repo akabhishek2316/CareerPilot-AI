@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { FiArrowLeft, FiDownload } from 'react-icons/fi'
 import { useCoins } from '../../../apis/user.api.js'
 
@@ -66,6 +66,8 @@ const css = `
   html, body { background: #fff !important; }
   .rb-noprint { display: none !important; }
   .rb-stage { padding: 0 !important; background: #fff !important; }
+  .rb-scale-wrap { width: auto !important; height: auto !important; }
+  .rb-scale-inner { transform: none !important; width: 100% !important; }
   .rb-paper {
     zoom: 1 !important;
     width: 100% !important;
@@ -82,7 +84,7 @@ const css = `
 /*  Paper                                                              */
 /* ------------------------------------------------------------------ */
 
-const Paper = ({ data, zoom }) => {
+const Paper = ({ data }) => {
     const p = data.personal
     const skills = toSkillList(data.skills)
 
@@ -99,7 +101,7 @@ const Paper = ({ data, zoom }) => {
     const education = data.education.filter((e) => has(e.college, e.degree, e.branch, e.cgpa, e.year))
 
     return (
-        <div className='rb-paper' id='resume-paper' style={{ zoom }}>
+        <div className='rb-paper' id='resume-paper'>
 
             <div className='rb-name'>{p.fullName?.trim() || 'Your Name'}</div>
 
@@ -209,15 +211,36 @@ const Paper = ({ data, zoom }) => {
 
 const ResumePreview = ({ data, onBack, onCoinUpdate }) => {
 
-    const [zoom, setZoom] = useState(1)
+    const [scale, setScale] = useState(1)
+    const [paperHeight, setPaperHeight] = useState(1123)
     const [downloading, setDownloading] = useState(false)
     const [error, setError] = useState('')
+    const stageRef = useRef(null)
+    const paperRef = useRef(null)
 
+    // Paper hamesha screen ki width me fit ho (mobile par chhota dikhe, cut na ho)
     useEffect(() => {
-        const fit = () => setZoom(Math.min(1, (window.innerWidth - 24) / PAPER_WIDTH))
+        const stage = stageRef.current
+        const paper = paperRef.current
+        if (!stage || !paper) return
+
+        const fit = () => {
+            const available = stage.clientWidth - 24
+            setScale(Math.min(1, Math.max(0.2, available / PAPER_WIDTH)))
+            setPaperHeight(paper.offsetHeight)
+        }
+
         fit()
+
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null
+        ro?.observe(stage)
+        ro?.observe(paper)
         window.addEventListener('resize', fit)
-        return () => window.removeEventListener('resize', fit)
+
+        return () => {
+            ro?.disconnect()
+            window.removeEventListener('resize', fit)
+        }
     }, [])
 
     // 5 coins deduct karke PDF download
@@ -272,7 +295,7 @@ const ResumePreview = ({ data, onBack, onCoinUpdate }) => {
 
             {/* toolbar */}
             <div className='rb-noprint sticky top-0 z-20 border-b border-black/8 bg-white/85 backdrop-blur-xl'>
-                <div className='mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3'>
+                <div className='mx-auto flex max-w-4xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3'>
                     <div className='min-w-0'>
                         <h1 className='truncate text-base font-bold text-[#0A0A0A]'>Resume Preview</h1>
                         <p className='truncate text-[11px] text-black/45'>
@@ -280,10 +303,10 @@ const ResumePreview = ({ data, onBack, onCoinUpdate }) => {
                         </p>
                     </div>
 
-                    <div className='flex shrink-0 items-center gap-2'>
+                    <div className='flex items-center gap-2 sm:shrink-0'>
                         <button
                             onClick={onBack}
-                            className='flex h-9 items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 text-xs font-medium text-black/70 transition-colors hover:bg-black/5'
+                            className='flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 text-xs font-medium text-black/70 transition-colors hover:bg-black/5 sm:flex-none'
                         >
                             <FiArrowLeft size={13} />
                             <span><span className='hidden sm:inline'>Back to </span>Edit</span>
@@ -292,7 +315,7 @@ const ResumePreview = ({ data, onBack, onCoinUpdate }) => {
                         <button
                             onClick={handleDownload}
                             disabled={downloading}
-                            className='flex h-9 items-center gap-1.5 rounded-lg bg-black px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50'
+                            className='flex h-9 flex-[2] items-center justify-center gap-1.5 rounded-lg bg-black px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none'
                         >
                             <FiDownload size={13} />
                             <span>
@@ -310,8 +333,24 @@ const ResumePreview = ({ data, onBack, onCoinUpdate }) => {
             </div>
 
             {/* paper */}
-            <div className='rb-stage px-3 py-8'>
-                <Paper data={data} zoom={zoom} />
+            <div ref={stageRef} className='rb-stage overflow-x-hidden px-3 py-6 sm:py-8'>
+                <div
+                    className='rb-scale-wrap mx-auto'
+                    style={{ width: PAPER_WIDTH * scale, height: paperHeight * scale }}
+                >
+                    <div
+                        className='rb-scale-inner'
+                        style={{
+                            width: PAPER_WIDTH,
+                            transform: `scale(${scale})`,
+                            transformOrigin: 'top left'
+                        }}
+                    >
+                        <div ref={paperRef}>
+                            <Paper data={data} />
+                        </div>
+                    </div>
+                </div>
                 <p className='rb-noprint mx-auto mt-5 max-w-md text-center text-[11px] text-black/40'>
                     Download PDF dabane par print window khulegi, wahan Destination me <b>Save as PDF</b> chuno
                     (Headers and footers band rakho).

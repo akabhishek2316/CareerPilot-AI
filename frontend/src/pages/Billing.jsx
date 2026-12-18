@@ -114,31 +114,38 @@ const Billing = ({ user, setUser }) => {
         <div className="min-h-screen bg-white text-[#0A0A0A]">
 
             {/* Header */}
-            <header className="border-b border-black/5">
-                <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
+            <header className="sticky top-0 z-20 border-b border-black/10 bg-white/80 backdrop-blur-xl">
+                <div className="mx-auto flex h-12 max-w-5xl items-center justify-between gap-3 px-3 sm:px-5">
                     <div className="flex items-center gap-3">
-                        <span className="font-extrabold text-lg">FresherAI</span>
-                        <span className="text-[11px] bg-black/5 text-black/50 rounded-md px-2 py-1">
-                            Interview Coins
-                        </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        {isAdmin && (
-                            <button
-                                onClick={() => navigate("/admin/payments")}
-                                className="text-xs font-semibold px-3 h-9 rounded-lg border border-black/10 hover:bg-black/5"
-                            >
-                                Admin: Payments
-                            </button>
-                        )}
                         <button
                             onClick={() => navigate("/dashboard")}
-                            className="flex items-center gap-2 text-xs font-semibold px-3 h-9 rounded-lg bg-black text-white"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-black/50 transition-colors hover:bg-black/5 hover:text-black"
+                            title="Back to Dashboard"
                         >
-                            <FiArrowLeft /> Dashboard
+                            <FiArrowLeft size={16} />
                         </button>
+
+                        <div
+                            onClick={() => navigate("/dashboard")}
+                            className="flex cursor-pointer items-center gap-1.5"
+                        >
+                            <span className="text-sm font-extrabold text-[#0A0A0A] sm:text-base">
+                                CrackInterview
+                            </span>
+                            <span className="hidden rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-black/50 sm:block">
+                                Interview Coins
+                            </span>
+                        </div>
                     </div>
+
+                    {isAdmin && (
+                        <button
+                            onClick={() => navigate("/admin/payments")}
+                            className="text-xs font-semibold px-3 h-8 rounded-lg border border-black/10 hover:bg-black/5"
+                        >
+                            Admin: Payments
+                        </button>
+                    )}
                 </div>
             </header>
 

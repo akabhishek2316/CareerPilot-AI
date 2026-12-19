@@ -166,7 +166,7 @@ const Home = ({ onGoogleLogin, setUser }) => {
                     className="flex items-center gap-2 cursor-pointer"
                 >
                     <div className="w-9 h-9 rounded-xl bg-black flex items-center justify-center">
-                        <GiArtificialHive size={21} color="white" />
+                         <img src="icon-black.svg" alt="logo" />
                     </div>
 
                     <span className="font-extrabold text-xl tracking-tight">
@@ -561,6 +561,9 @@ const Home = ({ onGoogleLogin, setUser }) => {
                     <p className="text-gray-500 text-sm">
                         © 2026 CrackInterview. All rights reserved.
                     </p>
+                    <a href="/contact" className="mt-3 text-sm font-medium text-black underline">
+    Contact us
+</a>
                 </div>
             </footer>
 

@@ -6,6 +6,7 @@ import extractText from "../config/pdf.js"
 import Resume from "../models/resume.mode.js"
 
 import fs from 'fs'
+import { safeMessage } from "../utils/safeError.js"
 
 // LLM kabhi kabhi ```json ... ``` laga deta hai, usse safe parse karo
 const parseAIJson = (raw) => {
@@ -14,7 +15,7 @@ const parseAIJson = (raw) => {
     const end = text.lastIndexOf("}")
 
     if (start === -1 || end === -1) {
-        throw new Error("AI ne valid JSON nahi diya")
+        throw new Error("AI did not return valid JSON")
     }
 
     return JSON.parse(text.slice(start, end + 1))
@@ -92,7 +93,7 @@ export const uploadResume = async (req, res) => {
         if (!resumeText?.trim()) {
             return res.status(422).json({
                 success: false,
-                message: "PDF se text nahi nikal paya (scanned/image PDF ho sakta hai)"
+                message: "Could not extract text from the PDF (it may be a scanned or image-based PDF)"
             })
         }
 
@@ -120,7 +121,7 @@ export const uploadResume = async (req, res) => {
 
         return res.status(500).json({
             success: false,
-            message: error.message,
+            message: safeMessage(error),
         })
 
     } finally {
@@ -171,7 +172,7 @@ export const getResume = async (req, res) => {
 
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: safeMessage(error)
         })
 
     }

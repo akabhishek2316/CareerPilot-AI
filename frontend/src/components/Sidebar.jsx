@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { GiArtificialHive } from 'react-icons/gi'
@@ -13,8 +13,11 @@ import {
     FiLogOut,
     FiChevronLeft,
     FiCreditCard,
+    FiShield,
     FiChevronRight
 } from 'react-icons/fi'
+import { getWallet, getAdminOrders } from '../../apis/billing.api.js'
+import { getAdminContacts } from '../../apis/contact.api.js'
 
 const Sidebar = ({
     user,
@@ -29,6 +32,55 @@ const Sidebar = ({
 
     const [collapsed, setCollapsed] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
+    const [isAdmin, setIsAdmin] = useState(false)
+    const [adminCount, setAdminCount] = useState(0)   // payments to verify + new messages
+
+    // only admins (ADMIN_EMAILS on the server) get the Admin Panel link
+    useEffect(() => {
+        let alive = true
+        getWallet()
+            .then(w => { if (alive) setIsAdmin(Boolean(w?.isAdmin)) })
+            .catch(() => {})
+        return () => { alive = false }
+    }, [])
+
+    // live red badge for admins: refreshes every 30 s, when the tab gets focus,
+    // and instantly when the Admin Panel changes something
+    useEffect(() => {
+        if (!isAdmin) return
+
+        let alive = true
+
+        const refresh = async () => {
+            const [orders, contacts] = await Promise.allSettled([
+                getAdminOrders('submitted'),
+                getAdminContacts('new')
+            ])
+
+            if (!alive) return
+
+            const payments = orders.status === 'fulfilled' ? (orders.value?.orders?.length || 0) : 0
+            const messages = contacts.status === 'fulfilled' ? (contacts.value?.newCount || 0) : 0
+
+            setAdminCount(payments + messages)
+        }
+
+        const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+
+        refresh()
+        const timer = setInterval(refresh, 30000)
+        window.addEventListener('focus', refresh)
+        window.addEventListener('admin-counts-changed', refresh)
+        document.addEventListener('visibilitychange', onVisible)
+
+        return () => {
+            alive = false
+            clearInterval(timer)
+            window.removeEventListener('focus', refresh)
+            window.removeEventListener('admin-counts-changed', refresh)
+            document.removeEventListener('visibilitychange', onVisible)
+        }
+    }, [isAdmin])
 
     const menuItems = [
         {
@@ -52,6 +104,10 @@ const Sidebar = ({
         }
     ]
 
+    const items = isAdmin
+        ? [...menuItems, { id: 'admin', label: 'Admin Panel', icon: FiShield, path: '/admin', direct: true }]
+        : menuItems
+
     const userName = user?.name || user?.displayName || 'User'
     const userEmail = user?.email || ''
 
@@ -61,7 +117,8 @@ const Sidebar = ({
     }
 
     const handleNavigate = (item) => {
-        if (item.soon || !item.path) return   // abhi available nahi
+        if (item.soon || !item.path) return   // not available yet
+        if (item.direct) return goTo(item.path)  // opens its own page
         onNavigate(item.id)
         goTo(item.path)
     }
@@ -124,8 +181,7 @@ const Sidebar = ({
                     >
 
                         <div className="w-9 h-9 shrink-0 rounded-xl bg-black flex items-center justify-center shadow-md">
-                            {/* <GiArtificialHive size={21} color="white" /> */}
-                            <img src="pwa-192x192.png" alt="logo" />
+                             <img src="icon-black.svg" alt="logo" />
                         </div>
 
                         <AnimatePresence>
@@ -199,13 +255,13 @@ const Sidebar = ({
 
                     {!collapsed && (
                         <p className="text-[10px] font-bold tracking-[1.5px] text-black/35 px-2 mb-3">
-                            AGENTS
+                            MENU
                         </p>
                     )}
 
                     <div className="space-y-1">
 
-                        {menuItems.map((item, index) => {
+                        {items.map((item, index) => {
 
                             const Icon = item.icon
                             const isActive = !!item.path && pathname === item.path
@@ -224,7 +280,7 @@ const Sidebar = ({
                                     title={collapsed ? item.label : (item.soon ? 'Coming soon' : '')}
                                     aria-current={isActive ? 'page' : undefined}
                                     className={`
-                                        w-full flex items-center gap-3
+                                        relative w-full flex items-center gap-3
                                         px-3 py-2.5 rounded-xl
                                         text-sm font-medium
                                         transition-all duration-200
@@ -252,6 +308,16 @@ const Sidebar = ({
                                         <span className="ml-auto rounded-md bg-black/[0.06] px-1.5 py-0.5 text-[9px] font-bold text-black/45">
                                             SOON
                                         </span>
+                                    )}
+
+                                                                    {item.id === 'admin' && adminCount > 0 && (
+                                        collapsed ? (
+                                            <span className="absolute top-1.5 right-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+                                        ) : (
+                                            <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center">
+                                                {adminCount > 99 ? '99+' : adminCount}
+                                            </span>
+                                        )
                                     )}
 
                                 </motion.button>

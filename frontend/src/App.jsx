@@ -7,7 +7,8 @@ import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import Scorer from './pages/Scorer.jsx'
 import ResumeBuilder from './pages/ResumeBuilder.jsx'
-
+import Contact from './pages/Contact.jsx'
+import AdminPanel from './pages/AdminPanel.jsx'
 import { getCurrentUser } from '../apis/user.api.js'
 import { getResume } from '../apis/resume.api.js'
 import { setResume } from './redux/resumeSlice.js'
@@ -15,7 +16,7 @@ import InterviewStart from './pages/InterviewStart.jsx'
 import InterviewPage from './pages/InterviewPage.jsx'
 import InterviewReport from './pages/InterviewReport.jsx'
 import Billing from './pages/Billing.jsx'
-import AdminPayments from './pages/AdminPayments.jsx'
+
 import ChatAssistant from './components/assistant/ChatAssistant.jsx'
 
 const App = () => {
@@ -72,6 +73,12 @@ const App = () => {
   return (
     <>
     <Routes>
+
+      <Route path='/contact' element={<Contact user={user} />} />
+
+
+<Route path='/admin' element={user ? <AdminPanel user={user} setUser={setUser} /> : <Navigate to='/' replace />} />
+
       <Route
         path='/'
         element={
@@ -144,14 +151,6 @@ const App = () => {
         }
       />
 
-      <Route
-        path='/admin/payments'
-        element={
-          user
-            ? <AdminPayments user={user} />
-            : <Navigate to="/" replace />
-        }
-      />
     </Routes>
 
     {user && !inLiveInterview && (

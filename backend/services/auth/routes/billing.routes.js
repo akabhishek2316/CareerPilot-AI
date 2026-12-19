@@ -13,6 +13,7 @@ import {
     getWallet,
     submitUtr,
 } from "../controllers/billing.controller.js"
+import { adminListContacts, adminSetContactStatus } from "../controllers/contact.controller.js"
 
 const billingRouter = express.Router()
 
@@ -49,5 +50,7 @@ billingRouter.get("/admin/orders", requireAdmin, adminListOrders)
 billingRouter.get("/admin/orders/:id/receipt", requireAdmin, adminGetReceipt)
 billingRouter.post("/admin/orders/:id/approve", requireAdmin, adminApprove)
 billingRouter.post("/admin/orders/:id/reject", requireAdmin, adminReject)
+billingRouter.get("/admin/contacts", requireAdmin, adminListContacts)
+billingRouter.post("/admin/contacts/:id/status", requireAdmin, adminSetContactStatus)
 
 export default billingRouter

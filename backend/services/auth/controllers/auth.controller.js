@@ -3,6 +3,7 @@ import { getAuth } from "firebase-admin/auth";
 import crypto from 'crypto'
 import User from "../models/user.model.js"
 import redis from "../../../shared/redis/redis.js";
+import { safeMessage } from "../utils/safeError.js"
 
 const SESSION_TTL = 7 * 24 * 60 * 60 // seconds
 
@@ -68,7 +69,7 @@ export const GoogleAuth = async (req, res) => {
     } catch (error) {
         console.error("google auth error:", error)
 
-        return res.status(500).json({ success: false, message: error.message })
+        return res.status(500).json({ success: false, message: safeMessage(error) })
     }
 }
 
@@ -93,7 +94,7 @@ export const logOut = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: error.message,
+            message: safeMessage(error),
         })
     }
 }
@@ -175,7 +176,7 @@ export const useCoin = async (req, res) => {
 
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: safeMessage(error)
         });
     }
 };

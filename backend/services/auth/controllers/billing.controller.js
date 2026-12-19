@@ -3,6 +3,7 @@ import Order from "../models/order.model.js"
 import User from "../models/user.model.js"
 import { PLANS, getPlan } from "../configs/plans.js"
 import { saveSession } from "../utils/session.js"
+import { safeMessage } from "../utils/safeError.js"
 
 const ORDER_EXPIRY_MS = 30 * 60 * 1000 // unpaid order is released after 30 min
 
@@ -53,16 +54,16 @@ const serializeOrder = (order) => {
     if (o.status === "pending_payment") {
         const params = new URLSearchParams({
             pa: process.env.UPI_ID || "",
-            pn: process.env.UPI_NAME || "CrackInterview",
+            pn: process.env.UPI_NAME || "FresherAI",
             am: toRupees(o.amountPaise),
             cu: "INR",
-            tn: `CrackInterview ${o.orderCode}`,
+            tn: `FresherAI ${o.orderCode}`,
             tr: o.orderCode,
         })
 
         result.upi = {
             id: process.env.UPI_ID || "",
-            name: process.env.UPI_NAME || "CrackInterview",
+            name: process.env.UPI_NAME || "FresherAI",
             link: `upi://pay?${params.toString()}`,
         }
     }
@@ -200,7 +201,7 @@ export const createOrder = async (req, res) => {
         })
     } catch (error) {
         console.error("create order error:", error)
-        return res.status(500).json({ success: false, message: error.message })
+        return res.status(500).json({ success: false, message: safeMessage(error) })
     }
 }
 
@@ -264,7 +265,7 @@ export const submitUtr = async (req, res) => {
         return res.status(200).json({ success: true, order: serializeOrder(order) })
     } catch (error) {
         console.error("submit utr error:", error)
-        return res.status(500).json({ success: false, message: error.message })
+        return res.status(500).json({ success: false, message: safeMessage(error) })
     }
 }
 
@@ -346,7 +347,7 @@ export const adminApprove = async (req, res) => {
         return res.status(200).json({ success: true, order: serializeOrder(order) })
     } catch (error) {
         console.error("approve error:", error)
-        return res.status(500).json({ success: false, message: error.message })
+        return res.status(500).json({ success: false, message: safeMessage(error) })
     }
 }
 

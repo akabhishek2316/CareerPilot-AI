@@ -340,6 +340,15 @@ const PaymentModal = ({ plan, onClose, onSubmitted }) => {
                                 </p>
                             </div>
 
+                            <a
+                                href="/contact"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block text-center text-xs text-slate-500 underline mt-3"
+                            >
+                                Payment issue? Contact us
+                            </a>
+
                             {/* pay from phone (for people who can't scan) */}
                             <p className="text-xs font-semibold mt-5">
                                 Pay with your UPI app

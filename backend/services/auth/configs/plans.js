@@ -15,14 +15,14 @@ export const PLANS = {
     starter: {
         id: "starter",
         name: "Starter",
-        pricePaise: 100,
-        coins: 300,
+        pricePaise: 4900,
+        coins: 1000,
         popular: true,
         features: [
-            "300 Interview Coins",
-            "Unlimited Resume Score",
-            "Unlimited Roadmaps",
-            "Priority AI Response",
+            "1000 Interview Coins",
+            "Up to 50 AI Mock Interviews",
+            "Resume Scorer & Resume Builder included",
+            "Detailed reports with ideal answers",
         ],
     },
 }

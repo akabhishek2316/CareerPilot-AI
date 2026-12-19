@@ -138,14 +138,7 @@ const Billing = ({ user, setUser }) => {
                         </div>
                     </div>
 
-                    {isAdmin && (
-                        <button
-                            onClick={() => navigate("/admin/payments")}
-                            className="text-xs font-semibold px-3 h-8 rounded-lg border border-black/10 hover:bg-black/5"
-                        >
-                            Admin: Payments
-                        </button>
-                    )}
+                    
                 </div>
             </header>
 
@@ -312,6 +305,16 @@ const Billing = ({ user, setUser }) => {
                         </div>
                     </div>
                 )}
+
+                <p className="text-center mt-2 text-xs text-black/50">
+    Payment problem or any question?{" "}
+    <button
+        onClick={() => navigate("/contact")}
+        className="font-semibold text-black underline"
+    >
+        Contact us
+    </button>
+</p>
             </main>
 
             {selectedPlan && (

@@ -29,11 +29,11 @@ const LoginModel = ({ onclose, setUser }) => {
             console.error("Google login error:", err)
 
             if (err?.code === "auth/popup-closed-by-user") {
-                setError("Login popup band ho gaya. Dobara try karo.")
+                setError("Login popup was closed. Please try again.")
             } else if (err?.code?.startsWith("auth/")) {
                 setError(`Firebase error: ${err.code}`)
             } else {
-                setError(err?.response?.data?.message || "Server se login nahi ho paya.")
+                setError(err?.response?.data?.message || "Could not log in. Please try again")
             }
         } finally {
             setLoading(false)

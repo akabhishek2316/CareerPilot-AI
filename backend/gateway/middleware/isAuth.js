@@ -1,4 +1,5 @@
 import redis from "../../shared/redis/redis.js";
+import { safeMessage } from "../utils/safeError.js"
 
 export const isAuth = async (req, res, next) => {
     try {
@@ -29,7 +30,7 @@ export const isAuth = async (req, res, next) => {
 
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: safeMessage(error)
         });
     }
 };

@@ -18,10 +18,10 @@ app.get("/", (req,res)=>{
 
 app.use("/", resumeRouter)
 
-// multer / baaki errors ko JSON me bhejo (warna HTML error page jata hai)
+// Send multer and other errors as JSON (otherwise an HTML error page is returned)
 app.use((err, req, res, next) => {
     const status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400
-    const message = err.code === "LIMIT_FILE_SIZE" ? "File 10MB se badi hai" : err.message
+    const message = err.code === "LIMIT_FILE_SIZE" ? "File is larger than 10MB" : (err.code ? err.message : "Upload failed. Please try again.")
     return res.status(status).json({ success: false, message })
 })
 

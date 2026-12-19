@@ -163,7 +163,7 @@ const Dashboard = ({ user, setUser }) => {
         if (path) {
             navigate(path)
         } else {
-            alert('Ye feature jaldi aa raha hai 🚀')
+            alert('This feature is coming soon 🚀')
         }
     }
 

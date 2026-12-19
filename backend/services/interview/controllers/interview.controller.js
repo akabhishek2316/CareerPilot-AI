@@ -1,6 +1,7 @@
 import graph from "../graph/graph.js";
 import Interview from "../models/interview.model.js";
 import { summaryAgent } from "../agents/summary.agent.js";
+import { safeMessage } from "../utils/safeError.js"
 
 export const startInterview = async (req, res) => {
     try {
@@ -57,7 +58,7 @@ export const startInterview = async (req, res) => {
      catch (error) {
         return res.status(500).json({
             success: false,
-            message : error.message,
+            message : safeMessage(error),
         })
 }
 }
@@ -162,7 +163,7 @@ export const submitAnswer = async (req, res) =>{
          console.log(error)
          return res.status(500).json({
             success: false,
-            message: error.message
+            message: safeMessage(error)
          })
     }
 }
@@ -193,7 +194,7 @@ export const getinterview = async (req, res) =>{
          console.log(error)
          return res.status(500).json({
             success: false,
-            message: error.message
+            message: safeMessage(error)
          })
     }
 }
@@ -214,7 +215,7 @@ export const getAllInterviews = async (req, res) => {
         console.log(error)
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: safeMessage(error)
         })
     }
 }
@@ -273,6 +274,6 @@ export const endInterview = async (req, res) => {
         return res.status(200).json({ success: true, completed: true, interview });
     } catch (error) {
         console.log(error);
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ success: false, message: safeMessage(error) });
     }
 };

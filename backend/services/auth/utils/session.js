@@ -1,4 +1,5 @@
 import redis from "../../../shared/redis/redis.js"
+import { safeMessage } from "./safeError.js"
 
 export const SESSION_TTL = 7 * 24 * 60 * 60 // seconds
 
@@ -22,7 +23,7 @@ export const requireSession = async (req, res, next) => {
 
         next()
     } catch (error) {
-        return res.status(500).json({ success: false, message: error.message })
+        return res.status(500).json({ success: false, message: safeMessage(error) })
     }
 }
 

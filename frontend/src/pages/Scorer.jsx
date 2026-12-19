@@ -297,13 +297,13 @@ if (res.data?.data) {
 
         if (f.type !== 'application/pdf') {
             setFile(null)
-            setError('Sirf PDF file allowed hai.')
+            setError('Only PDF files are allowed.')
             return
         }
 
         if (f.size > MAX_SIZE) {
             setFile(null)
-            setError('File 10MB se badi hai.')
+            setError('File is larger than 10MB.')
             return
         }
 
@@ -349,7 +349,7 @@ setUser((prev) => ({
             setFile(null)
         } catch (err) {
             console.error('Upload error:', err)
-            setError(err?.response?.data?.message || 'Upload failed. Dobara try karo.')
+            setError(err?.response?.data?.message || 'Upload failed. Please try again.')
         } finally {
             setLoading(false)
         }

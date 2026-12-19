@@ -45,6 +45,7 @@ const css = `
   box-shadow: 0 12px 40px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08);
 }
 .rb-name { text-align:center; font-size: 27px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.15; }
+.rb-headline { text-align:center; font-size: 14px; font-style: italic; margin-top: 4px; color:#222; }
 .rb-contact { text-align:center; font-size: 12.5px; margin-top: 6px; color:#222; }
 .rb-contact a, .rb-contact span { white-space: nowrap; }
 .rb-contact .sep { margin: 0 7px; color:#777; }
@@ -94,16 +95,24 @@ const Paper = ({ data }) => {
         p.location && { text: p.location },
         p.linkedin && { text: stripProtocol(p.linkedin), href: toUrl(p.linkedin) },
         p.github && { text: stripProtocol(p.github), href: toUrl(p.github) },
+        p.portfolio && { text: stripProtocol(p.portfolio), href: toUrl(p.portfolio) },
     ].filter(Boolean)
 
     const experience = data.experience.filter((e) => has(e.company, e.role, e.duration, e.description))
-    const projects = data.projects.filter((x) => has(x.name, x.techStack, x.github, x.description))
+    const projects = data.projects.filter((x) => has(x.name, x.techStack, x.github, x.liveLink, x.description))
     const education = data.education.filter((e) => has(e.college, e.degree, e.branch, e.cgpa, e.year))
+    const certifications = (data.certifications || []).filter((c) => has(c.name, c.issuer, c.year, c.link))
+    const activities = (data.activities || []).filter((a) => has(a.title, a.org, a.duration, a.description))
+    const achievements = toLines(data.achievements || '')
+    const languages = toSkillList(data.languages || '')
+    const interests = toSkillList(data.interests || '')
 
     return (
         <div className='rb-paper' id='resume-paper'>
 
             <div className='rb-name'>{p.fullName?.trim() || 'Your Name'}</div>
+
+            {has(p.headline) && <div className='rb-headline'>{p.headline.trim()}</div>}
 
             {contact.length > 0 && (
                 <div className='rb-contact'>
@@ -169,8 +178,16 @@ const Paper = ({ data }) => {
                                     <span className='rb-title'>{x.name}</span>
                                     {x.techStack && <span className='rb-muted'>{x.name ? ' | ' : ''}{x.techStack}</span>}
                                 </div>
-                                {x.github && (
-                                    <a className='rb-link rb-date' href={toUrl(x.github)}>{stripProtocol(x.github)}</a>
+                                {(x.github || x.liveLink) && (
+                                    <div className='rb-date'>
+                                        {x.github && (
+                                            <a className='rb-link' href={toUrl(x.github)}>{stripProtocol(x.github)}</a>
+                                        )}
+                                        {x.github && x.liveLink ? ' | ' : ''}
+                                        {x.liveLink && (
+                                            <a className='rb-link' href={toUrl(x.liveLink)}>{stripProtocol(x.liveLink)}</a>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                             {toLines(x.description).length > 0 && (
@@ -199,6 +216,75 @@ const Paper = ({ data }) => {
                             </div>
                         )
                     })}
+                </>
+            )}
+
+            {certifications.length > 0 && (
+                <>
+                    <div className='rb-h'>Certifications</div>
+                    {certifications.map((c) => (
+                        <div className='rb-entry' key={c.id}>
+                            <div className='rb-row'>
+                                <div>
+                                    <span className='rb-title'>{c.name}</span>
+                                    {c.issuer && <span className='rb-muted'>{c.name ? ' | ' : ''}{c.issuer}</span>}
+                                    {c.link && (
+                                        <>
+                                            {' | '}
+                                            <a className='rb-link' href={toUrl(c.link)}>{stripProtocol(c.link)}</a>
+                                        </>
+                                    )}
+                                </div>
+                                <div className='rb-date'>{c.year}</div>
+                            </div>
+                        </div>
+                    ))}
+                </>
+            )}
+
+            {achievements.length > 0 && (
+                <>
+                    <div className='rb-h'>Achievements</div>
+                    <ul className='rb-ul'>
+                        {achievements.map((l, i) => <li key={i}>{l}</li>)}
+                    </ul>
+                </>
+            )}
+
+            {activities.length > 0 && (
+                <>
+                    <div className='rb-h'>Leadership &amp; Activities</div>
+                    {activities.map((a) => (
+                        <div className='rb-entry' key={a.id}>
+                            <div className='rb-row'>
+                                <div>
+                                    <span className='rb-title'>{a.title}</span>
+                                    {has(a.title, a.org) && a.title && a.org ? ' — ' : ''}
+                                    <span>{a.org}</span>
+                                </div>
+                                <div className='rb-date'>{a.duration}</div>
+                            </div>
+                            {toLines(a.description).length > 0 && (
+                                <ul className='rb-ul'>
+                                    {toLines(a.description).map((l, i) => <li key={i}>{l}</li>)}
+                                </ul>
+                            )}
+                        </div>
+                    ))}
+                </>
+            )}
+
+            {languages.length > 0 && (
+                <>
+                    <div className='rb-h'>Languages</div>
+                    <p className='rb-p'>{languages.join(', ')}</p>
+                </>
+            )}
+
+            {interests.length > 0 && (
+                <>
+                    <div className='rb-h'>Interests</div>
+                    <p className='rb-p'>{interests.join(', ')}</p>
                 </>
             )}
         </div>
@@ -258,7 +344,7 @@ const ResumePreview = ({ data, onBack, onCoinUpdate }) => {
 
             if (!coinResponse?.success) {
                 throw new Error(
-                    coinResponse?.message || '5 coins deduct nahi ho paye. Dobara try karo.'
+                    coinResponse?.message || '5 coins could not be deducted. Please try again.'
                 )
             }
 
@@ -352,8 +438,8 @@ const ResumePreview = ({ data, onBack, onCoinUpdate }) => {
                     </div>
                 </div>
                 <p className='rb-noprint mx-auto mt-5 max-w-md text-center text-[11px] text-black/40'>
-                    Download PDF dabane par print window khulegi, wahan Destination me <b>Save as PDF</b> chuno
-                    (Headers and footers band rakho).
+                    Clicking Download PDF opens the print window. Choose <b>Save as PDF</b> as the destination
+                    and turn off Headers and footers.
                 </p>
             </div>
         </div>

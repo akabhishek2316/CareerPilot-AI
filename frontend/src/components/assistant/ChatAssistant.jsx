@@ -7,6 +7,7 @@ import {
     FiTrash2,
     FiAlertCircle
 } from "react-icons/fi";
+import { HiSparkles } from "react-icons/hi2";
 
 import MessageContent from "./MessageContent.jsx";
 import { sendAssistantMessage } from "../../../apis/assistant.api.js";
@@ -22,10 +23,10 @@ const SUGGESTIONS = [
 ];
 
 const WELCOME =
-    "Hi! I am your CrackInterview assistant. Ask me any technical doubt, interview question, resume tip or how the app works.";
+    "Hi! I am your FresherAI assistant. Ask me any technical doubt, interview question, resume tip or how the app works.";
 
 const ChatAssistant = ({ user, page = "app" }) => {
-    const storageKey = `CrackInterview-chat-${user?.userId || user?.email || "guest"}`;
+    const storageKey = `fresherai-chat-${user?.userId || user?.email || "guest"}`;
 
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([]);
@@ -137,12 +138,12 @@ const ChatAssistant = ({ user, page = "app" }) => {
                         {/* header */}
                         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#14151D]">
                             <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center text-xs font-extrabold">
-                                    AI
+                                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
+                                    <HiSparkles size={18} />
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold leading-4">
-                                        CrackInterview Assistant
+                                        CrackInterview AI
                                     </p>
                                     <p className="text-[11px] text-green-400 mt-0.5">
                                         ● Online
@@ -197,7 +198,7 @@ const ChatAssistant = ({ user, page = "app" }) => {
                             {messages.map((message, index) =>
                                 message.role === "user" ? (
                                     <div key={index} className="flex justify-end">
-                                        <div className="max-w-[85%] bg-white text-black rounded-2xl rounded-tr-sm px-4 py-2.5 text-[13px] leading-6 whitespace-pre-wrap break-words">
+                                        <div className="max-w-[85%] bg-gradient-to-br from-indigo-500 to-violet-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-[13px] leading-6 whitespace-pre-wrap break-words">
                                             {message.content}
                                         </div>
                                     </div>
@@ -261,7 +262,7 @@ const ChatAssistant = ({ user, page = "app" }) => {
                                 <button
                                     onClick={() => send(input)}
                                     disabled={!input.trim() || loading}
-                                    className="h-10 w-10 shrink-0 rounded-xl bg-white text-black flex items-center justify-center disabled:opacity-40"
+                                    className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 text-white flex items-center justify-center disabled:opacity-40"
                                     title="Send"
                                 >
                                     <FiSend />
@@ -277,15 +278,28 @@ const ChatAssistant = ({ user, page = "app" }) => {
             </AnimatePresence>
 
             {/* floating button */}
-            <motion.button
-                whileHover={{ scale: 1.06 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setOpen(prev => !prev)}
-                title="Ask AI assistant"
-                className="fixed z-40 bottom-5 right-4 sm:right-6 w-14 h-14 rounded-full bg-black text-white shadow-xl shadow-black/30 flex items-center justify-center border border-white/10"
-            >
-                {open ? <FiX size={22} /> : <FiMessageCircle size={24} />}
-            </motion.button>
+            <div className="fixed z-40 bottom-5 right-4 sm:right-6">
+                {!open && (
+                    <span className="absolute inset-0 rounded-full bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 opacity-50 animate-ping [animation-duration:2.6s] motion-reduce:animate-none" />
+                )}
+
+                <motion.button
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setOpen(prev => !prev)}
+                    title="Ask AI assistant"
+                    aria-label="Ask AI assistant"
+                    className="relative w-14 h-14 rounded-full bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 text-white shadow-lg shadow-indigo-500/40 flex items-center justify-center ring-2 ring-white/80"
+                >
+                    {open ? <FiX size={22} /> : <HiSparkles size={26} />}
+                </motion.button>
+
+                {!open && (
+                    <span className="absolute -top-1 -left-1 px-1.5 py-0.5 rounded-full bg-white text-indigo-600 text-[9px] font-extrabold leading-none shadow ring-1 ring-indigo-200">
+                        AI
+                    </span>
+                )}
+            </div>
         </>
     );
 };
